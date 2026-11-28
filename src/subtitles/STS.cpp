@@ -20,6 +20,7 @@
  */
 
 #include "STS.h"
+#include "vnoise.h"
 #include "../compat/vsfm_compat.h"
 #include "../compat/det_float.h"
 #include "../font/font_engine.h"
@@ -3884,6 +3885,7 @@ MOD_GRADIENT::MOD_GRADIENT()
 
 bool MOD_GRADIENT::operator == (MOD_GRADIENT& mg)
 {
+    if(grainAmount != mg.grainAmount || erodeAmount != mg.erodeAmount || erodeSeed != mg.erodeSeed) return false;
     if(crtMask != mg.crtMask || crtScan != mg.crtScan) return false;
     if(hueActive != mg.hueActive || posterize != mg.posterize) return false;
     if(hueActive && memcmp(hueM, mg.hueM, sizeof(hueM)) != 0) return false;
@@ -3942,6 +3944,7 @@ bool MOD_GRADIENT::operator == (MOD_GRADIENT& mg)
 
 void MOD_GRADIENT::clear()
 {
+    grainAmount = erodeAmount = erodeSeed = 0;
     crtMask = crtScan = 0;
     hueActive = 0;
     posterize = 0;
@@ -4232,6 +4235,40 @@ DWORD MOD_GRADIENT::getmixcolor(int tx, int ty, int i)
             }
         }
         c = (c & 0xff000000) | ((DWORD)cr << 16) | ((DWORD)cg << 8) | (DWORD)cb;
+    }
+    if(grainAmount > 0)
+    {
+        /* patch m033. film grain: shared per-pixel hash noise scales all three
+         * channels multiplicatively, preserving hue. delta = (n-128)*amount*ch/12800
+         * spans +/-amount percent of the channel value. */
+        const int n = vn_pixel(tx, ty, 0x67a1u);
+        const int nd = n - 128;
+        int cr = (c >> 16) & 0xff, cg = (c >> 8) & 0xff, cb = c & 0xff;
+        cr += nd * grainAmount * cr / 12800;
+        cg += nd * grainAmount * cg / 12800;
+        cb += nd * grainAmount * cb / 12800;
+        if(cr < 0) cr = 0; else if(cr > 255) cr = 255;
+        if(cg < 0) cg = 0; else if(cg > 255) cg = 255;
+        if(cb < 0) cb = 0; else if(cb > 255) cb = 255;
+        c = (c & 0xff000000) | ((DWORD)cr << 16) | ((DWORD)cg << 8) | (DWORD)cb;
+    }
+    if(erodeAmount > 0)
+    {
+        /* patch m033. worm-eaten erosion: low-frequency value noise (8px lattice)
+         * punches holes in the alpha. threshold amount percent of the field range
+         * with a +/-16 soft transition band; the byte-3 opacity scales down so
+         * pixmix blends less ink. */
+        const int n = vn_value(tx, ty, 3, 0x51e3u + (unsigned int)erodeSeed);
+        const int thr = erodeAmount * 255 / 100;
+        int er256;
+        if(n >= thr + 16) er256 = 256;
+        else if(n <= thr - 16) er256 = 0;
+        else er256 = (n - (thr - 16)) * 256 / 32;
+        if(er256 < 256)
+        {
+            const unsigned int op = (c >> 24) & 0xff;
+            c = (c & 0x00ffffff) | (((op * er256 + 128) >> 8) << 24);
+        }
     }
     return c;
 }

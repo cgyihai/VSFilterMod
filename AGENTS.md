@@ -400,6 +400,21 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 - Windows 移植方法：函数级预改文本两树完全一致处整体替换（git HEAD 快照校验锚定），
   wcstol 适配 vsfm::WcsToL。
 
+## patch m033: 噪声库 + grain/erode（v1.25.0 / Windows v2.26.0.0，已完成）
+
+- `\grain([amount])` 胶片颗粒 + `\erode([amount[,seed]])` 虫咬侵蚀。
+- **vnoise.h 是两树逐字节相同的纯整数噪声库**（murmur3 终结级联哈希 +
+  smoothstep 格点值噪声，64 位中间值）——后续 glitch/dissolve/tear 的公共地基，
+  修改它会影响全部下游效果的位精确性。
+- grain 用逐像素哈希（无需插值），三通道共享同一噪声值乘性缩放保持色相；
+  erode 用 8px 格点值噪声，阈值±16 软过渡带，侵蚀经 byte3 不透明度缩放实现
+  （pixmix 的 coverage×byte3 乘法自然产出孔洞）。
+- 测试断言教训：侵蚀孔洞完全透明化，`0<a<100` 的"微弱 population"度量失真——
+  正确信号是总墨迹量缩减+存活混合。
+- 时间演化缺失：getmixcolor(tx,ty,typ) 无时间参数，crt flicker 同理——动态
+  噪声需要时间管线贯穿基建，是独立补丁候选。
+
+
 ## patch m032: 倒影（v1.24.0 / Windows v2.25.0.0，已完成）
 
 - `\reflect([strength[,gap[,fade]]])`：事件垂直镜像合成于包围盒下方，

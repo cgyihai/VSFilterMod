@@ -122,6 +122,14 @@ public:
     int         crtMask;
     int         crtScan;
 
+    // patch m033. noise texture effects: grain brightness modulation depth
+    // and erosion threshold in percent (0 = off), erosion seed offsets the
+    // value-noise field. Evaluated per pixel in draw coordinates inside
+    // getmixcolor; see vnoise.h.
+    int         grainAmount;
+    int         erodeAmount;
+    int         erodeSeed;
+
     // patch m015. arbitrary-angle gradient: when enabled, mode-1 gradients
     // interpolate linearly between colors [0] (start) and [1] (end) along
     // the given direction instead of the bilinear four-corner mix.

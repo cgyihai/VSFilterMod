@@ -2,6 +2,20 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.25.0
+
+### New effect tags
+
+- \grain([amount]) -- film grain: per-pixel deterministic hash noise
+  modulates brightness multiplicatively (hue-preserving), amount the depth
+  in percent. Bare \grain uses 30; \grain(0) disables.
+- \erode([amount[,seed]]) -- worm-eaten erosion: low-frequency value
+  noise punches holes into the text alpha, amount the threshold percent,
+  seed the field variation. Bare \erode uses 30; \erode(0) disables.
+
+Both are evaluated in draw coordinates with bit-exact integer noise
+(vnoise.h), so output is platform-independent.
+
 ## 1.24.0
 
 ### New effect tags

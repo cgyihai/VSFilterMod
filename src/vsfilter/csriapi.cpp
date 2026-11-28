@@ -467,6 +467,16 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "文字倒影，强度%/间隙像素/渐隐长度，0关闭"
     },
     {
+      "name": "grain",
+      "signature": "\\grain([amount])",
+      "help": "胶片颗粒噪点，百分比强度，0关闭"
+    },
+    {
+      "name": "erode",
+      "signature": "\\erode([amount[,seed]])",
+      "help": "虫咬侵蚀挖空，阈值百分比/种子，0关闭"
+    },
+    {
       "name": "kk",
       "signature": "\\kk(charcount[,d1[,d2...]])",
       "help": "打字机逐字显现；延迟单位厘秒累积，空缺默认100"

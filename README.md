@@ -333,6 +333,17 @@ characters, `\N`/`\n` do not. Timing matches the reference
 renderer exactly.
 
 
+### `\grain([amount])` / `\erode([amount[,seed]])` — noise textures
+
+`\grain` modulates brightness with deterministic per-pixel hash noise,
+multiplicatively on all channels (hue-preserving); `amount` is the depth in
+percent (bare `\grain` = 30, `\grain(0)` disables).
+`\erode` punches worm-eaten holes into the text alpha with
+low-frequency value noise; `amount` is the threshold percent, `seed` the
+field variation (bare `\erode` = 30/0, `\erode(0)` disables).
+Both use bit-exact integer noise, so output is identical across platforms.
+
+
 ### `\reflect([strength[,gap[,fade]]])` — reflection
 
 Vertically mirrored copy of the event composited below its bounding box.

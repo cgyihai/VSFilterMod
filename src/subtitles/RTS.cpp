@@ -3830,6 +3830,38 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             style.mod_grad.crtScan = scan;
 #endif
         }
+        else if(cmd == L"grain")
+        {
+#ifdef _VSMOD // patch m033. film grain
+            /* \grain([amount]): brightness modulation depth in percent.
+             * Bare \grain uses 30; \grain(0) disables. */
+            int amount = 30;
+            if(!p.IsEmpty())
+                amount = vsfm::WcsToL(p, NULL, 10);
+            if(amount < 0) amount = 0;
+            if(amount > 100) amount = 100;
+            style.mod_grad.grainAmount = amount;
+#endif
+        }
+        else if(cmd == L"erode")
+        {
+#ifdef _VSMOD // patch m033. erosion
+            /* \erode([amount[,seed]]): worm-eaten alpha erosion, amount the
+             * noise threshold percent, seed the field variation. Bare \erode
+             * uses 30/0; \erode(0) disables. */
+            int amount = 30, seed = 0;
+            if(!p.IsEmpty())
+            {
+                amount = vsfm::WcsToL(p, NULL, 10);
+                if(params.GetCount() > 1 && CStringW(params[1]).Trim().GetLength() > 0)
+                    seed = vsfm::WcsToL(params[1], NULL, 10);
+            }
+            if(amount < 0) amount = 0;
+            if(amount > 100) amount = 100;
+            style.mod_grad.erodeAmount = amount;
+            style.mod_grad.erodeSeed = seed;
+#endif
+        }
         else if(cmd == L"vgrad")
         {
             if(params.GetCount() > 0)

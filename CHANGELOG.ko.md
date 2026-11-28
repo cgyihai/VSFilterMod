@@ -2,6 +2,20 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | **한국어**
 
+## 1.25.0
+
+### 새 이펙트 태그
+
+- \grain([amount]) -- 필름 그레인: 픽셀별 결정론적 해시 노이즈가 밝기를
+  곱셈 변조(색상 유지), amount는 깊이 퍼센트. \grain 기본값은 30,
+  \grain(0) 비활성화.
+- \erode([amount[,seed]]) -- 벌레 먹은 침식: 저주파 값 노이즈가 텍스트
+  알파에 구멍을 뚫음. amount는 임계값 퍼센트, seed는 필드 변화.
+  \erode 기본값은 30, \erode(0) 비활성화.
+
+둘 다 드로 좌표에서 비트 정확한 정수 노이즈(vnoise.h)로 평가되어 출력이
+플랫폼 비의존적.
+
 ## 1.24.0
 
 ### 새 이펙트 태그

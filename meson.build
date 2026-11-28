@@ -1,5 +1,5 @@
 project('vsfiltermod', 'c', 'cpp',
-    version : '1.24.0',
+    version : '1.25.0',
     license : 'GPL-2.0-or-later',
     meson_version : '>=0.59.0',
     default_options : [
@@ -473,6 +473,12 @@ if get_option('tests')
                  args : [files('tests/reflect.py'),
                          vsfmrender.full_path(),
                          meson.current_build_dir() / 'reflect-test'],
+                 depends : [vsfmrender],
+                 timeout : 120)
+            test('grainerode', py,
+                 args : [files('tests/grainerode.py'),
+                         vsfmrender.full_path(),
+                         meson.current_build_dir() / 'grainerode-test'],
                  depends : [vsfmrender],
                  timeout : 120)
             test('hueposterize', py,

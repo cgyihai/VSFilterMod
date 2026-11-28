@@ -2,6 +2,18 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.25.0
+
+### 新特效标签
+
+- \grain([amount]) -- 胶片颗粒：逐像素确定性哈希噪声乘性调制明度
+  （保持色相），amount 为深度百分比。裸 \grain 为 30；\grain(0) 关闭。
+- \erode([amount[,seed]]) -- 虫咬侵蚀：低频值噪声在文字 alpha 上打出
+  孔洞，amount 为阈值百分比，seed 为噪场变化。裸 \erode 为 30；
+  \erode(0) 关闭。
+
+两者均在绘制坐标系中以位精确整数噪声（vnoise.h）求值，输出跨平台一致。
+
 ## 1.24.0
 
 ### 新特效标签

@@ -1461,6 +1461,7 @@ CRect Rasterizer::Draw(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, int x
         // per pixel inside getmixcolor.
         && !mod_grad.hueActive && mod_grad.posterize < 2
         && mod_grad.crtMask <= 0 && mod_grad.crtScan <= 0
+        && mod_grad.grainAmount <= 0 && mod_grad.erodeAmount <= 0
         )
         // No gradient
     {
