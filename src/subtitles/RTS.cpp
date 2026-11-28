@@ -3261,6 +3261,8 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
 #endif
         else if(!cmd.Find(L"clip"))
             ;
+        else if(!cmd.Find(L"crt"))
+            ;
         else if(!cmd.Find(L"c"))
             params.Add(cmd.Mid(1).Trim(L"&H")), cmd = cmd.Left(1);
 #ifdef _VSMOD // patch m008. distort
@@ -3755,6 +3757,26 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             if(lv < 0) lv = 0;
             if(lv > 255) lv = 255;
             style.mod_grad.posterize = lv;
+#endif
+        }
+        else if(cmd == L"crt")
+        {
+#ifdef _VSMOD // patch m031. CRT screen emulation
+            /* \crt([mask[,scanline]]): strengths in percent. Bare \crt uses
+             * the defaults 60/40; \crt(0) disables. */
+            int mask = 60, scan = 40;
+            if(!p.IsEmpty())
+            {
+                mask = vsfm::WcsToL(p, NULL, 10);
+                if(params.GetCount() > 1 && CStringW(params[1]).Trim().GetLength() > 0)
+                    scan = vsfm::WcsToL(params[1], NULL, 10);
+                else
+                    scan = 0;
+            }
+            if(mask < 0) mask = 0; if(mask > 100) mask = 100;
+            if(scan < 0) scan = 0; if(scan > 100) scan = 100;
+            style.mod_grad.crtMask = mask;
+            style.mod_grad.crtScan = scan;
 #endif
         }
         else if(cmd == L"vgrad")

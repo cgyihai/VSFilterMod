@@ -3875,6 +3875,7 @@ MOD_GRADIENT::MOD_GRADIENT()
 
 bool MOD_GRADIENT::operator == (MOD_GRADIENT& mg)
 {
+    if(crtMask != mg.crtMask || crtScan != mg.crtScan) return false;
     if(hueActive != mg.hueActive || posterize != mg.posterize) return false;
     if(hueActive && memcmp(hueM, mg.hueM, sizeof(hueM)) != 0) return false;
     return (color[0][0] == mg.color[0][0] // T.T
@@ -3932,6 +3933,7 @@ bool MOD_GRADIENT::operator == (MOD_GRADIENT& mg)
 
 void MOD_GRADIENT::clear()
 {
+    crtMask = crtScan = 0;
     hueActive = 0;
     posterize = 0;
     memset(&color, 0, sizeof(color));
@@ -4186,6 +4188,41 @@ DWORD MOD_GRADIENT::getmixcolor(int tx, int ty, int i)
             r |= (DWORD)(q * 255 / (posterize - 1)) << (8 * j);
         }
         c = r;
+    }
+    if(crtMask > 0 || crtScan > 0)
+    {
+        /* patch m031. CRT screen emulation. tx/ty are the draw coordinates
+         * (the overlay-local xoffset is applied inside getmixcolorRaw, not
+         * here), so the grille and scanlines stay phase-continuous across
+         * the separate overlays of a line.
+         * aperture grille: column tx%3 keeps its matching channel at full
+         * strength while the other two are attenuated by crtMask percent;
+         * scanlines: every third row is darkened by crtScan percent. */
+        int ch = tx % 3;
+        if(ch < 0) ch += 3;
+        int cr = (c >> 16) & 0xff, cg = (c >> 8) & 0xff, cb = c & 0xff;
+        if(crtMask > 0)
+        {
+            const int keep = 100 - crtMask;
+            /* channel order in the triplet matches the frame byte order:
+             * column 0 -> blue bits 0-7, column 1 -> green, column 2 -> red */
+            if(ch != 0) cb = cb * keep / 100;
+            if(ch != 1) cg = cg * keep / 100;
+            if(ch != 2) cr = cr * keep / 100;
+        }
+        if(crtScan > 0)
+        {
+            int row = ty % 3;
+            if(row < 0) row += 3;
+            if(row == 2)
+            {
+                const int keep = 100 - crtScan;
+                cr = cr * keep / 100;
+                cg = cg * keep / 100;
+                cb = cb * keep / 100;
+            }
+        }
+        c = (c & 0xff000000) | ((DWORD)cr << 16) | ((DWORD)cg << 8) | (DWORD)cb;
     }
     return c;
 }

@@ -116,6 +116,12 @@ public:
     int         hueM[9];
     int         posterize;
 
+    // patch m031. CRT screen emulation: aperture grille channel attenuation
+    // and scanline darkening in percent (0 = off). Evaluated per pixel in
+    // screen draw coordinates inside getmixcolor.
+    int         crtMask;
+    int         crtScan;
+
     // patch m015. arbitrary-angle gradient: when enabled, mode-1 gradients
     // interpolate linearly between colors [0] (start) and [1] (end) along
     // the given direction instead of the bilinear four-corner mix.

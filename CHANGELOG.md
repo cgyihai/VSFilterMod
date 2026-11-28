@@ -2,6 +2,17 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.23.0
+
+### New effect tags
+
+- \crt([mask[,scanline]]) -- CRT screen emulation: a vertical
+  aperture-grille triplet modulates the colour channels per column (x%%3
+  keeps blue/green/red at full strength in turn) and every third row is
+  scanline-darkened. Strengths in percent, phase-continuous across the
+  overlays of a line. Bare \crt uses mask 60 / scanline 40;
+  \crt(0) disables.
+
 ## 1.22.0
 
 ### New effect tags

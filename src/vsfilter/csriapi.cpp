@@ -457,6 +457,11 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "色阶断裂量化级数，0/1关闭"
     },
     {
+      "name": "crt",
+      "signature": "\\crt([mask[,scanline]])",
+      "help": "CRT荫罩条纹与扫描线，百分比强度，0关闭"
+    },
+    {
       "name": "kk",
       "signature": "\\kk(charcount[,d1[,d2...]])",
       "help": "打字机逐字显现；延迟单位厘秒累积，空缺默认100"

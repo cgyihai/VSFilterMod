@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | **한국어**
 
+## 1.23.0
+
+### 새 이펙트 태그
+
+- \crt([mask[,scanline]]) -- CRT 화면 에뮬레이션: 수직 aperture grille
+  3항이 열별로 색 채널을 변조하고(x%%3로 파랑/초록/빨강 순번 최대 강도 유지),
+  3행마다 스캔라인 어두워짐. 퍼센트 강도. \crt 기본값은 마스크 60/
+  스캔라인 40, \crt(0) 비활성화.
+
 ## 1.22.0
 
 ### 새 이펙트 태그

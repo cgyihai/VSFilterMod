@@ -333,6 +333,15 @@ characters, `\N`/`\n` do not. Timing matches the reference
 renderer exactly.
 
 
+### `\crt([mask[,scanline]])` — CRT screen emulation
+
+Vertical aperture-grille triplet: column x%%3 keeps its matching channel
+(blue/green/red in turn) at full strength while the other two are
+attenuated by `mask` percent; every third row is darkened by `scanline`
+percent. The phase is continuous across the per-word overlays of a line.
+Bare `\crt` uses mask 60 / scanline 40; `\crt(0)` disables.
+
+
 ### `\hue(deg)` / `\posterize(levels)` — colour distortion
 
 `\hue` rotates the hue of body, outline and shadow colours by the

@@ -400,6 +400,21 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 - Windows 移植方法：函数级预改文本两树完全一致处整体替换（git HEAD 快照校验锚定），
   wcstol 适配 vsfm::WcsToL。
 
+## patch m031: CRT 电子屏（v1.23.0 / Windows v2.24.0.0，已完成）
+
+- `\crt([mask[,scanline]])`：垂直荫罩三元组（x%%3 轮换保持蓝/绿/红）
+  + 每三行扫描线暗化，百分比强度，getmixcolor 包装器内逐像素整数调制。
+- **前缀吞噬新案例**：`\c` 是 `\1c` 的紧凑别名且用前缀匹配——"crt" 被吃掉。
+  修复按 kk 先例在 `\c` 分支前加空前缀保护。教训升级：新标签命名以 c 开头
+  必须检查 `\c` 前缀链。
+- tx/ty 是绘制坐标（xoffset 在 getmixcolorRaw 内已应用），荫罩/扫描线相位
+  跨同行各覆盖层连续——不要用 overlay 局部坐标。
+- 快路径条件必须扩展（同 hue/posterize）：crtMask/crtScan 激活时强制走
+  getmixcolor 路径，否则纯色文本完全绕过。
+- tests/crt.py 相位无关断言（BDN 输出按事件裁剪，PNG 空间坐标相位偏移未知，
+  验证旋转结构而非绝对通道映射）。
+
+
 ## patch m030: 色相旋转与色阶断裂（v1.22.0 / Windows v2.23.0.0，已完成）
 
 - `\hue(deg)` 绕亮度轴色相旋转、`\posterize(levels)` 色阶量化。
