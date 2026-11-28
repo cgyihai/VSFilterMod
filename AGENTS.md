@@ -400,6 +400,21 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 - Windows 移植方法：函数级预改文本两树完全一致处整体替换（git HEAD 快照校验锚定），
   wcstol 适配 vsfm::WcsToL。
 
+## patch m034: 信号干扰 glitch（v1.26.0 / Windows v2.27.0.0，已完成）
+
+- `\glitch([intensity[,speed]])`：2px 行带切片错位+断行，时间量化噪声种子
+  （speed 步/秒，0=静态）。
+- **架构认知**：glitch 是画布级效果（行切片位移无法逐像素实现），合成在
+  Render 循环层——该层 `t=(int)(rt/10000)` 毫秒时间现成可用，无需打通
+  getmixcolor 时间管线。getmixcolor 内效果（crt flicker/grain 动态化）才需要。
+- 合成结构：glitched composite 替代主副本（echo 远副本不受影响）；断裂率
+  othresh=intensity*30/100 经测试驱动重新校准（初版 15/100 在 10 行带样本下
+  统计不可靠）。
+- 测试设计：BDN 逐帧裁剪使跨帧像素 diff 不可比——用行签名（per-row 墨迹计数
+  元组）比较；静态稳定性（speed 0 两帧签名相同）+时间演化（speed 12 签名分歧）
+  构成强断言对。
+
+
 ## patch m033: 噪声库 + grain/erode（v1.25.0 / Windows v2.26.0.0，已完成）
 
 - `\grain([amount])` 胶片颗粒 + `\erode([amount[,seed]])` 虫咬侵蚀。

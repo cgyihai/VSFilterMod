@@ -2,6 +2,17 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | **日本語** | [한국어](CHANGELOG.ko.md)
 
+## 1.26.0
+
+### 新規エフェクトタグ
+
+- \glitch([intensity[,speed]]) -- 信号 interference：時間量子化ノイズ駆動の
+  水平スライス変位とライン dropout。行は 2 ピクセルのバンドにグループ化され
+  横にジャンプまたは脱落。ノイズシードは毎秒 speed ステップ進み（デフォルト
+  12、0=静止）クラシックなジャンプ interference を生成。intensity は
+  パーセント（デフォルト 30、\glitch(0) で無効）。\rgb と組み合わせて
+  チャンネル分離 glitch に。
+
 ## 1.25.0
 
 ### 新規エフェクトタグ

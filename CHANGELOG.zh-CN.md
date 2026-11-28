@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.26.0
+
+### 新特效标签
+
+- \glitch([intensity[,speed]]) -- 信号干扰：时间量化噪声驱动的水平切片
+  错位与断行。像素行按 2 行成组侧向跳移或整组丢失；噪声种子每秒推进
+  speed 步（默认 12，0=静态），产生经典跳变干扰。intensity 为百分比
+  （默认 30，\glitch(0) 关闭）。配合 \rgb 可叠加通道分离。
+
 ## 1.25.0
 
 ### 新特效标签

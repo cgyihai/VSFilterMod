@@ -2,6 +2,17 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.26.0
+
+### New effect tags
+
+- \glitch([intensity[,speed]]) -- signal interference: horizontal slice
+  displacement and line dropout driven by time-quantised noise. Rows are
+  grouped in 2-pixel bands that jump sideways or drop out; the noise seed
+  advances speed steps per second (default 12, 0 = static), producing the
+  classic jumpy interference. intensity in percent (default 30,
+  \glitch(0) disables). Combine with \rgb for channel-separation glitch.
+
 ## 1.25.0
 
 ### New effect tags

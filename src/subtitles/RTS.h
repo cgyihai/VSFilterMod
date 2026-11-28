@@ -242,6 +242,7 @@ public:
     int m_echoCount;
     double m_echoDx, m_echoDy, m_echoFalloff;
     double m_reflectStrength, m_reflectGap, m_reflectFade;
+    double m_glitchIntensity, m_glitchSpeed;
     int m_matteMode;
     int m_matteOffset;
 #endif

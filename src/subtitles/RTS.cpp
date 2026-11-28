@@ -29,6 +29,7 @@
 #include <map>
 #include <vector>
 #include "RTS.h"
+#include "vnoise.h"
 
 /* There used to be a process-wide screen-compatible HDC here, with a refcount,
  * that every CMyFont was selected into -- the reason the header warned that
@@ -154,6 +155,57 @@ static void CompositeEchoCanvas(const std::vector<unsigned int>& scratch, SubPic
             if(dg > 255) dg = 255;
             if(dr > 255) dr = 255;
             drow[x] = db | (dg << 8) | (dr << 16) | (da << 24);
+        }
+    }
+}
+
+/* \glitch: composite the event canvas with per-band horizontal slice
+ * displacement and line dropout. Rows are grouped in 2-pixel bands; a band
+ * is displaced when its noise passes the intensity-scaled threshold, by a
+ * second noise channel scaled to +/-maxdx, and dropped out entirely when a
+ * third channel falls below the dropout threshold. Same premultiplied-over
+ * integer math as the echo composite. seed is time-quantised by the caller. */
+static void CompositeGlitchCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
+                                  const CRect& bbox, int intensity, unsigned int seed)
+{
+    if(bbox.IsRectEmpty() || intensity <= 0) return;
+    const int maxdx = intensity * 40 / 100 > 0 ? intensity * 40 / 100 : 1;
+    const int dthresh = 256 - intensity * 153 / 100;
+    const int othresh = intensity * 30 / 100;
+    const int top = (std::max)(0, (int)bbox.top);
+    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom);
+    for(int y = top; y < bottom; y++)
+    {
+        const int band = y >> 1;
+        if(vn_pixel(band, 7, seed) < othresh) continue; /* dropout line */
+        int dx = 0;
+        if(vn_pixel(band, 0, seed) >= dthresh)
+        {
+            const int n2 = vn_pixel(band, 1, seed);
+            dx = (n2 - 128) * maxdx / 128;
+        }
+        const unsigned int* srow = &scratch[(size_t)y * spd.w];
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        for(int sx = (int)bbox.left; sx < (int)bbox.right; sx++)
+        {
+            const unsigned int spx = srow[sx];
+            const unsigned int opacity = 0xff - (spx >> 24);
+            if(!opacity) continue;
+            const int dxx = sx + dx;
+            if(dxx < 0 || dxx >= spd.w) continue;
+            const unsigned int sb = spx & 0xff;
+            const unsigned int sg = (spx >> 8) & 0xff;
+            const unsigned int sr = (spx >> 16) & 0xff;
+            const unsigned int inv = 255 - opacity;
+            const unsigned int dpx = drow[dxx];
+            unsigned int db = sb + ((dpx & 0xff) * inv + 127) / 255;
+            unsigned int dg = sg + (((dpx >> 8) & 0xff) * inv + 127) / 255;
+            unsigned int dr = sr + (((dpx >> 16) & 0xff) * inv + 127) / 255;
+            unsigned int da = ((dpx >> 24) * inv + 127) / 255;
+            if(db > 255) db = 255;
+            if(dg > 255) dg = 255;
+            if(dr > 255) dr = 255;
+            drow[dxx] = db | (dg << 8) | (dr << 16) | (da << 24);
         }
     }
 }
@@ -2404,6 +2456,8 @@ CSubtitle::CSubtitle()
     m_reflectStrength = 0;
     m_reflectGap = 2;
     m_reflectFade = 0;
+    m_glitchIntensity = 0;
+    m_glitchSpeed = 12;
     m_matteMode = 0;
     m_matteOffset = 1;
 #endif
@@ -4533,6 +4587,50 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
          * dx/dy are per-copy offsets in output pixels, falloff the per-step
          * alpha multiplier (default 0.5). \echo0 disables. Event-level: the
          * parameters of the last override block win for the whole line. */
+        else if(cmd == L"glitch")
+        {
+#ifdef _VSMOD // patch m034. glitch interference
+            /* \glitch([intensity[,speed]]): horizontal slice displacement and
+             * line dropout driven by time-quantised noise. intensity percent
+             * (default 30, 0 disables), speed noise steps per second
+             * (default 12, 0 = static). Event-level: last block wins. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_glitchIntensity = 30;
+                style.mod_glitchSpeed = 12;
+                if(sub)
+                {
+                    sub->m_glitchIntensity = 30;
+                    sub->m_glitchSpeed = 12;
+                }
+            }
+            else if(params.GetCount() > 0)
+            {
+                const double intensity = vsfm::WcsToD(params[0], NULL);
+                const double speed = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 12.0;
+                double ni = CalcAnimation(intensity, style.mod_glitchIntensity, fAnimate);
+                const double ns = CalcAnimation(speed, style.mod_glitchSpeed, fAnimate);
+                ni = !(ni > 0) ? 0 : ni > 100 ? 100 : ni;
+                style.mod_glitchIntensity = ni;
+                style.mod_glitchSpeed = ns > 1000 ? 1000 : ns < 0 ? 0 : ns;
+                if(sub)
+                {
+                    sub->m_glitchIntensity = style.mod_glitchIntensity;
+                    sub->m_glitchSpeed = style.mod_glitchSpeed;
+                }
+            }
+            else
+            {
+                style.mod_glitchIntensity = org.mod_glitchIntensity;
+                style.mod_glitchSpeed = org.mod_glitchSpeed;
+                if(sub)
+                {
+                    sub->m_glitchIntensity = org.mod_glitchIntensity;
+                    sub->m_glitchSpeed = org.mod_glitchSpeed;
+                }
+            }
+#endif
+        }
         else if(cmd == L"reflect")
         {
 #ifdef _VSMOD // patch m032. reflection
@@ -5690,7 +5788,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0)
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0)
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -6530,7 +6628,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -6584,8 +6682,33 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     }
                 }
             }
-            CompositeEchoCanvas(evtPixels, spd, 0, 0, 256, localBBox);
+            if(s->m_glitchIntensity > 0)
             {
+                /* patch m034. the glitched composite replaces the main copy.
+                 * The noise seed is quantised by the speed parameter so the
+                 * interference jumps in discrete steps. */
+                const int speed = (int)(s->m_glitchSpeed + 0.5);
+                unsigned int gseed = 0x71u;
+                if(speed > 0)
+                    gseed += (unsigned int)((long long)t * speed / 1000);
+                CompositeGlitchCanvas(evtPixels, spd, localBBox, (int)(s->m_glitchIntensity + 0.5), gseed);
+                const int gmaxdx = (int)(s->m_glitchIntensity + 0.5) * 40 / 100 + 1;
+                CRect clipped(localBBox);
+                clipped.left -= gmaxdx;
+                clipped.right += gmaxdx;
+                if(clipped.left < 0) clipped.left = 0;
+                if(clipped.top < 0) clipped.top = 0;
+                if(clipped.right > spd.w) clipped.right = spd.w;
+                if(clipped.bottom > spd.h) clipped.bottom = spd.h;
+                if(!clipped.IsRectEmpty())
+                {
+                    acc = accset ? (acc | clipped) : clipped;
+                    accset = true;
+                }
+            }
+            else
+            {
+                CompositeEchoCanvas(evtPixels, spd, 0, 0, 256, localBBox);
                 CRect clipped(localBBox);
                 if(clipped.left < 0) clipped.left = 0;
                 if(clipped.top < 0) clipped.top = 0;

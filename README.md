@@ -333,6 +333,15 @@ characters, `\N`/`\n` do not. Timing matches the reference
 renderer exactly.
 
 
+### `\glitch([intensity[,speed]])` — signal interference
+
+Horizontal slice displacement and line dropout driven by time-quantised
+noise: rows grouped in 2-pixel bands jump sideways or drop out, and the
+noise seed advances `speed` steps per second (default 12; 0 = static) for
+jumpy interference. `intensity` in percent (bare `\glitch` = 30,
+`\glitch(0)` disables). Combine with `\rgb` for channel separation.
+
+
 ### `\grain([amount])` / `\erode([amount[,seed]])` — noise textures
 
 `\grain` modulates brightness with deterministic per-pixel hash noise,

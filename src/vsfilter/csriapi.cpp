@@ -477,6 +477,11 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "虫咬侵蚀挖空，阈值百分比/种子，0关闭"
     },
     {
+      "name": "glitch",
+      "signature": "\\glitch([intensity[,speed]])",
+      "help": "信号干扰切片错位与断行，强度%/跳变速度，0关闭"
+    },
+    {
       "name": "kk",
       "signature": "\\kk(charcount[,d1[,d2...]])",
       "help": "打字机逐字显现；延迟单位厘秒累积，空缺默认100"

@@ -331,6 +331,10 @@ public:
     double mod_reflectStrength;
     double mod_reflectGap;
     double mod_reflectFade;
+    // patch m034. glitch interference: intensity percent and noise steps per
+    // second (0 = static). Event-level canvas effect.
+    double mod_glitchIntensity;
+    double mod_glitchSpeed;
     // patch m024. true perspective: camera distance in output pixels
     // for the frx/fry projection; 0 keeps the legacy weak projection.
     double mod_perspDist;
