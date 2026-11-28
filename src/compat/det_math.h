@@ -21,5 +21,6 @@ double DetCos(double x);
 double DetExp(double x);
 double DetLog(double x);
 double DetPow(double x, double y);
+double DetAtan2(double y, double x);
 
 } // namespace vsfm

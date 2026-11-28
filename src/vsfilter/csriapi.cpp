@@ -482,6 +482,11 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "信号干扰切片错位与断行，强度%/跳变速度，0关闭"
     },
     {
+      "name": "path",
+      "signature": "\\path(drawing)",
+      "help": "路径文字，沿 ASS 矢量绘图路径排布（m/l/b 命令，输出像素坐标），空参数关闭"
+    },
+    {
       "name": "kk",
       "signature": "\\kk(charcount[,d1[,d2...]])",
       "help": "打字机逐字显现；延迟单位厘秒累积，空缺默认100"

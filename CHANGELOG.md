@@ -2,6 +2,24 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.27.0
+
+### New effect tags
+
+- \path(drawing) -- curved baseline text: lays the line baseline along an
+  arbitrary ASS vector drawing path. Supported drawing commands are m (move),
+  l (line) and b (cubic bezier, flattened with fixed subdivisions); coordinates
+  are output pixels (same discipline as \pin). Glyph midpoints ride
+  the path by arc length with tangent rotation; horizontal alignment
+  distributes the line along the path. Empty argument disables. The
+  cross-platform build computes tangent angles through a deterministic atan2
+  so both trees stay bit-exact for the same path.
+
+### Infrastructure
+
+- det_math gains DetAtan2/DetAtan01 (series-based, deterministic across
+  platforms) for path tangent angles.
+
 ## 1.26.0
 
 ### New effect tags

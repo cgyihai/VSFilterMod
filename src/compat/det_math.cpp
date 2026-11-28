@@ -355,4 +355,56 @@ double DetPow(double x, double y)
     return DetExp(y * DetLog(x));
 }
 
+/* Deterministic atan2 built on exact IEEE double arithmetic only: argument
+ * halving for atan (three iterations shrink z into the fast-converging
+ * Taylor region), Horner evaluation, then quadrant folding. No libm
+ * transcendental calls, so the result is bit-exact across platforms. */
+namespace {
+
+const double DET_PI = 3.14159265358979323846264338327950288;
+
+double DetAtan01(double z)
+{
+    for(int i = 0; i < 3; i++)
+        z = z / (1.0 + sqrt(1.0 + z * z));
+    const double z2 = z * z;
+    double p = -1.0 / 25.0;
+    p = p * z2 + 1.0 / 23.0;
+    p = p * z2 - 1.0 / 21.0;
+    p = p * z2 + 1.0 / 19.0;
+    p = p * z2 - 1.0 / 17.0;
+    p = p * z2 + 1.0 / 15.0;
+    p = p * z2 - 1.0 / 13.0;
+    p = p * z2 + 1.0 / 11.0;
+    p = p * z2 - 1.0 / 9.0;
+    p = p * z2 + 1.0 / 7.0;
+    p = p * z2 - 1.0 / 5.0;
+    p = p * z2 + 1.0 / 3.0;
+    return (z - z * z2 * p) * 8.0;
+}
+
+double DetAtan(double z)
+{
+    const double az = z < 0 ? -z : z;
+    double r;
+    if(az <= 1.0) r = DetAtan01(az);
+    else r = DET_PI / 2.0 - DetAtan01(1.0 / az);
+    return z < 0 ? -r : r;
+}
+
+} // namespace
+
+double DetAtan2(double y, double x)
+{
+    if(x == 0.0)
+    {
+        if(y > 0.0) return DET_PI / 2.0;
+        if(y < 0.0) return -DET_PI / 2.0;
+        return 0.0;
+    }
+    const double a = DetAtan(y / x);
+    if(x > 0.0) return a;
+    return y < 0.0 ? a - DET_PI : a + DET_PI;
+}
+
 } // namespace vsfm

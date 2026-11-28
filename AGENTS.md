@@ -373,6 +373,27 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 
 剩余候选：AssRocket 加固清单核查（极端值 fuzz 描边/卡拉OK/排序路径）。
 
+
+## patch m035: 路径文字（v1.27.0 / Windows v2.28.0.0）
+
+- `\path(drawing)`：整行基线沿 ASS 矢量绘图路径排布（m/l/b 命令，
+  输出像素语义同 pin）。glyph 中点按弧长骑乘路径+切线旋转，水平对齐决定行分布。
+- **基建**：det_math 新增 DetAtan2/DetAtan01——**追加实现必须放在 vsfm 命名空间
+  闭合括号之前**，追加到文件尾会落在命名空间外导致 LNK2019（本次实测踩坑）。
+- 逐字拆分纪律同 arc/wave：ParseString 切分条件 + CWord::Append 拒合并 +
+  m_pathApplied 防三次 pass 累加旋转。
+- 三个 paint pass 结构事实：每 pass 方法各自声明 `const int arcX0 = p.x;`（3 处）
+  且各有一处 ApplyArcToWord 调用点——**其中两处是 indent-12、一处是混合 indent
+  （8空格 arc + 12空格 wave）**，批量替换必须覆盖两种形态（type1×2+type2×1）。
+- 路径数据缓存：ModPathData 按 pass 方法局部缓存，spec 字符串比较失效重建。
+- `\p` 前缀冲突：`\path` 必须空前缀保护（同 pin/persp 先例）。
+- Windows 树差异：CWord 布尔成员用类内初始化器（无 ctor 初始化列表锚点），
+  atan2/wcstod 替代 Det*/vsfm::WcsTo*。
+- MSBuild 引号陷阱：`/p:Configuration="Release (MOD)"` 括号配置名必须带引号，
+  裸写会被拆成两个参数（MSB1008）。
+- 验证方法学：对角路径墨迹升高差与几何预期解析比对（24.5px 实测 vs 25px 预期），
+  对照组字母形噪声 ~6px——量级差异即判定依据。
+
 ## 候选史诗 2/3 备注
 - 打字机/逐字显现：\k 家族已覆盖逐字填充；真打字机（逐字出现+光标）
   语义上是新功能，需求证据不足，优先级降档。

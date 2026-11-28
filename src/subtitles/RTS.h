@@ -73,6 +73,7 @@ public:
      * once per word object. */
     bool m_arcApplied;
     bool m_waveApplied;
+    bool m_pathApplied;
 #endif
 
     int m_ktype, m_kstart, m_kend;

@@ -333,6 +333,18 @@ characters, `\N`/`\n` do not. Timing matches the reference
 renderer exactly.
 
 
+### `\path(drawing)` — curved baseline text
+
+Lays the line baseline along an arbitrary ASS vector drawing path. Supported
+drawing commands are `m` (move), `l` (line) and `b` (cubic bezier, flattened
+with fixed subdivisions); coordinates are output pixels (same discipline as
+`\pin`). Glyph midpoints ride the path by arc length and rotate with the
+local tangent; the horizontal alignment (1/4/7 left, 2/5/8 center, 3/6/9
+right) distributes the line along the path. Example:
+`{\path(m 30 150 b 160 40 320 150 480 40)}`. Empty argument disables.
+Combines naturally with `\kk` for write-on effects along the curve.
+
+
 ### `\glitch([intensity[,speed]])` — signal interference
 
 Horizontal slice displacement and line dropout driven by time-quantised

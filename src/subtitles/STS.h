@@ -314,6 +314,8 @@ public:
     double mod_mblurAngle;
     double mod_bevelSize;
     double mod_bevelStrength;
+    int         mod_pathEnabled;
+    CStringW    mod_pathStr;
     double mod_arcRadius;
     double mod_arcAngle;
     double mod_waveAmp;

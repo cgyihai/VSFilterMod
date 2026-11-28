@@ -1092,6 +1092,7 @@ CWord::CWord(const STSStyle& style, CStringW str, int ktype, int kstart, int ken
     , m_pOpaqueBox(NULL), isOpaqueBox(false)
 #ifdef _VSMOD
     , m_arcApplied(false)
+    , m_pathApplied(false)
     , m_waveApplied(false)
 #endif
 {
@@ -1121,7 +1122,7 @@ bool CWord::Append(CWord* w)
     /* Arc layout assigns each glyph its own rotation from its horizontal
      * position, so single-character words must never be compacted back into
      * a run. */
-    if(m_style.mod_arcRadius != 0 || m_style.mod_waveAmp != 0) return(false);
+    if(m_style.mod_arcRadius != 0 || m_style.mod_waveAmp != 0 || m_style.mod_pathEnabled) return(false);
 #endif
 #ifdef _VSMOD // patch m029. typewriter text
     /* Typewriter characters carry individual reveal times and must never be
@@ -1958,6 +1959,168 @@ void CLine::Compact()
 }
 
 #ifdef _VSMOD // patch m006. moveable vector clip
+#ifdef _VSMOD // patch m035. path text
+/* \path(drawing): lay the line baseline along an arbitrary ASS vector
+ * drawing path. Coordinates are output pixels (same discipline as \pin
+ * corners). Supported drawing commands: m (move), l (line), b (cubic
+ * bezier, flattened with 16 subdivisions per segment). The polyline is
+ * arc-length parameterised in eighth pixels; glyph midpoints ride the
+ * path with tangent rotation, pivot discipline identical to arc. */
+struct ModPathData
+{
+    std::vector<double> xs, ys, cum;
+    double total;
+    bool ok;
+    CStringW spec;
+    ModPathData() : total(0), ok(false) {}
+};
+
+static bool PathScanNumber(LPCWSTR& p, double& out)
+{
+    while(*p == L' ' || *p == L'\t') p++;
+    LPWSTR end = NULL;
+    out = vsfm::WcsToD(p, &end);
+    if(end == p) return false;
+    p = end;
+    return true;
+}
+
+static void BuildPathData(const CStringW& spec, ModPathData& pd)
+{
+    pd.xs.clear(); pd.ys.clear(); pd.cum.clear();
+    pd.total = 0; pd.ok = false;
+    pd.spec = spec;
+    /* tokenise: single-letter commands interleaved with coordinate pairs. */
+    std::vector<double> px, py;
+    LPCWSTR p = (LPCWSTR)spec;
+    double cx = 0, cy = 0;
+    bool haveStart = false;
+    while(*p)
+    {
+        while(*p == L' ' || *p == L'\t') p++;
+        if(!*p) break;
+        const WCHAR cmd = *p;
+        if(cmd != L'm' && cmd != L'l' && cmd != L'b') { p++; continue; }
+        p++;
+        if(cmd == L'm')
+        {
+            double x, y;
+            if(!PathScanNumber(p, x) || !PathScanNumber(p, y)) break;
+            cx = x; cy = y;
+            px.push_back(cx); py.push_back(cy);
+            haveStart = true;
+        }
+        else if(cmd == L'l')
+        {
+            double x, y;
+            while(PathScanNumber(p, x))
+            {
+                if(!PathScanNumber(p, y)) break;
+                if(!haveStart) { px.push_back(x); py.push_back(y); haveStart = true; }
+                else { px.push_back(x); py.push_back(y); }
+                cx = x; cy = y;
+                /* peek: stop when the next token is a command letter */
+                LPCWSTR q = p;
+                while(*q == L' ' || *q == L'\t') q++;
+                if((*q >= L'a' && *q <= L'z') || (*q >= L'A' && *q <= L'Z') || !*q) break;
+            }
+        }
+        else /* 'b' cubic bezier: groups of three control points */
+        {
+            for(;;)
+            {
+                double x1, y1, x2, y2, x3, y3;
+                LPCWSTR save = p;
+                if(!PathScanNumber(p, x1) || !PathScanNumber(p, y1)
+                   || !PathScanNumber(p, x2) || !PathScanNumber(p, y2)
+                   || !PathScanNumber(p, x3) || !PathScanNumber(p, y3))
+                { p = save; break; }
+                if(!haveStart) { px.push_back(x1); py.push_back(y1); cx = x1; cy = y1; haveStart = true; }
+                /* flatten: 16 subdivisions, Horner-evaluated cubic */
+                for(int i = 1; i <= 16; i++)
+                {
+                    const double t = i / 16.0;
+                    const double mt = 1.0 - t;
+                    const double bx = mt * mt * mt * cx + 3.0 * mt * mt * t * x1
+                                    + 3.0 * mt * t * t * x2 + t * t * t * x3;
+                    const double by = mt * mt * mt * cy + 3.0 * mt * mt * t * y1
+                                    + 3.0 * mt * t * t * y2 + t * t * t * y3;
+                    px.push_back(bx); py.push_back(by);
+                }
+                cx = x3; cy = y3;
+                LPCWSTR q = p;
+                while(*q == L' ' || *q == L'\t') q++;
+                if((*q >= L'a' && *q <= L'z') || (*q >= L'A' && *q <= L'Z') || !*q) break;
+            }
+        }
+    }
+    if(px.size() < 2) return;
+    /* arc-length parameterisation in eighth pixels */
+    pd.xs.reserve(px.size()); pd.ys.reserve(px.size()); pd.cum.reserve(px.size());
+    double acc = 0;
+    for(size_t i = 0; i < px.size(); i++)
+    {
+        const double ex = px[i] * 8.0, ey = py[i] * 8.0;
+        if(i > 0)
+        {
+            const double dx = ex - pd.xs.back(), dy = ey - pd.ys.back();
+            acc += sqrt(dx * dx + dy * dy);
+        }
+        pd.xs.push_back(ex); pd.ys.push_back(ey); pd.cum.push_back(acc);
+    }
+    pd.total = acc;
+    pd.ok = pd.total > 0;
+}
+
+/* place one word on the path: u = advance of the glyph baseline midpoint
+ * along the line, mapped onto the path by horizontal alignment; the
+ * midpoint lands exactly on the path point with tangent rotation. */
+static inline void ApplyPathToWord(CWord* w, const ModPathData& pd, int x0, int ybase,
+                                   int lineWidth, int penx, int& x, int& y, CPoint& org)
+{
+    const double mx = penx + w->m_width / 2.0;
+    const double u_text = mx - x0;
+    double alignOff = 0;
+    const int an = w->m_style.scrAlignment;
+    const int halign = ((an - 1) % 3) + 1; /* 1 left, 2 center, 3 right */
+    if(halign == 2) alignOff = (pd.total - lineWidth) / 2.0;
+    else if(halign == 3) alignOff = pd.total - lineWidth;
+    double u = alignOff + u_text;
+    if(u < 0) u = 0;
+    if(u > pd.total) u = pd.total;
+    /* locate the segment (linear scan; polylines are short) */
+    size_t i = 0;
+    while(i + 1 < pd.cum.size() && pd.cum[i + 1] < u) i++;
+    double px, py, ang;
+    if(i + 1 >= pd.cum.size())
+    {
+        px = pd.xs.back(); py = pd.ys.back();
+        const double dx = pd.xs.back() - pd.xs[pd.xs.size() - 2];
+        const double dy = pd.ys.back() - pd.ys[pd.ys.size() - 2];
+        ang = vsfm::DetAtan2(dy, dx);
+    }
+    else
+    {
+        const double c0 = pd.cum[i], c1 = pd.cum[i + 1];
+        const double t = c1 > c0 ? (u - c0) / (c1 - c0) : 0.0;
+        px = pd.xs[i] + (pd.xs[i + 1] - pd.xs[i]) * t;
+        py = pd.ys[i] + (pd.ys[i + 1] - pd.ys[i]) * t;
+        ang = vsfm::DetAtan2(pd.ys[i + 1] - pd.ys[i], pd.xs[i + 1] - pd.xs[i]);
+    }
+    if(!w->m_pathApplied)
+    {
+        w->m_style.fontAngleZ += ang * (180.0 / 3.14159265358979323846);
+        w->m_pathApplied = true;
+    }
+    const double dx = px - mx;
+    const double dy = py - ybase;
+    x += (int)floor(dx + 0.5);
+    y += (int)floor(dy + 0.5);
+    org.x = (int)floor(mx + dx + 0.5);
+    org.y = (int)floor(ybase + dy + 0.5);
+}
+
+#endif
 #ifdef _VSMOD // patch m017. arc text
 /* Arc text layout: the line baseline wraps onto a circle of radius
  * mod_arcRadius output pixels. The circle centre is the rotation origin
@@ -2037,6 +2200,10 @@ CRect CLine::PaintShadow(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPo
 
 #ifdef _VSMOD // patch m017. arc text
     const int arcX0 = p.x;
+#ifdef _VSMOD // patch m035. path text
+    ModPathData modPathData;
+    bool modPathInit = false;
+#endif
     const int arcYBase = p.y + m_ascent;
 #endif
 #ifdef _VSMOD // patch m025. line-level image textures
@@ -2080,8 +2247,28 @@ CRect CLine::PaintShadow(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPo
 #endif
 #ifdef _VSMOD // patch m017. arc text
             CPoint worg = org;
-            ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
-            ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
+#ifdef _VSMOD // patch m035. path text
+            if(w->m_style.mod_pathEnabled && !w->m_style.mod_pathStr.IsEmpty())
+            {
+                if(!modPathInit || modPathData.spec != w->m_style.mod_pathStr)
+                {
+                    BuildPathData(w->m_style.mod_pathStr, modPathData);
+                    modPathInit = true;
+                }
+                if(modPathData.ok)
+                    ApplyPathToWord(w, modPathData, arcX0, arcYBase, m_width, p.x, x, y, worg);
+                else
+                {
+                    ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
+                    ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
+                }
+            }
+            else
+#endif
+            {
+                ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
+                ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
+            }
 #ifdef _VSMOD // patch m021. corner pin
             if(w->m_style.mod_pinEnabled)
             {
@@ -2174,6 +2361,10 @@ CRect CLine::PaintOutline(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CP
 
 #ifdef _VSMOD // patch m017. arc text
     const int arcX0 = p.x;
+#ifdef _VSMOD // patch m035. path text
+    ModPathData modPathData;
+    bool modPathInit = false;
+#endif
     const int arcYBase = p.y + m_ascent;
 #endif
 #ifdef _VSMOD // patch m025. line-level image textures
@@ -2233,8 +2424,28 @@ CRect CLine::PaintOutline(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CP
 
 #ifdef _VSMOD // patch m017. arc text
             CPoint worg = org;
-            ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
-            ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
+#ifdef _VSMOD // patch m035. path text
+            if(w->m_style.mod_pathEnabled && !w->m_style.mod_pathStr.IsEmpty())
+            {
+                if(!modPathInit || modPathData.spec != w->m_style.mod_pathStr)
+                {
+                    BuildPathData(w->m_style.mod_pathStr, modPathData);
+                    modPathInit = true;
+                }
+                if(modPathData.ok)
+                    ApplyPathToWord(w, modPathData, arcX0, arcYBase, m_width, p.x, x, y, worg);
+                else
+                {
+                    ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
+                    ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
+                }
+            }
+            else
+#endif
+            {
+                ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
+                ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
+            }
 #ifdef _VSMOD // patch m021. corner pin
             if(w->m_style.mod_pinEnabled)
             {
@@ -2290,6 +2501,10 @@ CRect CLine::PaintBody(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPoin
 
 #ifdef _VSMOD // patch m017. arc text
     const int arcX0 = p.x;
+#ifdef _VSMOD // patch m035. path text
+    ModPathData modPathData;
+    bool modPathInit = false;
+#endif
     const int arcYBase = p.y + m_ascent;
 #endif
 #ifdef _VSMOD // patch m025. line-level image textures
@@ -2400,8 +2615,28 @@ CRect CLine::PaintBody(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPoin
 
         #ifdef _VSMOD // patch m017. arc text
         CPoint worg = org;
-        ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
+#ifdef _VSMOD // patch m035. path text
+        if(w->m_style.mod_pathEnabled && !w->m_style.mod_pathStr.IsEmpty())
+        {
+            if(!modPathInit || modPathData.spec != w->m_style.mod_pathStr)
+            {
+                BuildPathData(w->m_style.mod_pathStr, modPathData);
+                modPathInit = true;
+            }
+            if(modPathData.ok)
+                ApplyPathToWord(w, modPathData, arcX0, arcYBase, m_width, p.x, x, y, worg);
+            else
+            {
+                ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
+                ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
+            }
+        }
+        else
+#endif
+        {
+            ApplyArcToWord(w, arcX0, arcYBase, m_width, p.x, x, y, worg);
             ApplyWaveToWord(w, arcX0, p.x, x, y, worg);
+        }
 #ifdef _VSMOD // patch m021. corner pin
             if(w->m_style.mod_pinEnabled)
             {
@@ -3054,7 +3289,7 @@ void CRenderedTextSubtitle::ParseString(CSubtitle* sub, CStringW str, STSStyle& 
             /* Arc layout rotates each glyph independently, which only makes
              * sense for single-character words: split the run. Kerning and
              * ligatures are lost (documented); CJK text is unaffected. */
-            if(style.mod_arcRadius != 0 || style.mod_waveAmp != 0 || m_kkCount > 0)
+            if(style.mod_arcRadius != 0 || style.mod_waveAmp != 0 || m_kkCount > 0 || style.mod_pathEnabled)
             {
                 for(int k = i; k < j; k++)
                 {
@@ -3572,6 +3807,8 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         else if(!cmd.Find(L"pbo"))
             params.Add(cmd.Mid(3)), cmd = cmd.Left(3);
         else if(!cmd.Find(L"pos"))
+            ;
+        else if(!cmd.Find(L"path"))
             ;
         else if(!cmd.Find(L"p"))
             params.Add(cmd.Mid(1)), cmd = cmd.Left(1);
@@ -4515,6 +4752,23 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
          * on the line anchor (the \pos point for positioned lines); angle
          * rotates the arrangement around the centre in degrees. Radius sign is
          * meaningful, so the cap keeps it. */
+        else if(cmd == L"path")
+        {
+#ifdef _VSMOD // patch m035. path text
+            /* \path(drawing): the drawing text arrives as a single token
+             * (spaces, no commas), same as \clip. Empty/invalid disables. */
+            if(params.GetCount() > 0 && CStringW(params[0]).Trim().GetLength() > 2)
+            {
+                style.mod_pathEnabled = 1;
+                style.mod_pathStr = params[0];
+            }
+            else
+            {
+                style.mod_pathEnabled = 0;
+                style.mod_pathStr.Empty();
+            }
+#endif
+        }
         else if(cmd == L"arc")
         {
             if(params.GetCount() > 0)
