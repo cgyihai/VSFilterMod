@@ -1,5 +1,5 @@
 project('vsfiltermod', 'c', 'cpp',
-    version : '1.30.0',
+    version : '1.31.0',
     license : 'GPL-2.0-or-later',
     meson_version : '>=0.59.0',
     default_options : [
@@ -509,6 +509,12 @@ if get_option('tests')
                  args : [files('tests/tear.py'),
                          vsfmrender.full_path(),
                          meson.current_build_dir() / 'tear-test'],
+                 depends : [vsfmrender],
+                 timeout : 120)
+            test('mesh', py,
+                 args : [files('tests/mesh.py'),
+                         vsfmrender.full_path(),
+                         meson.current_build_dir() / 'mesh-test'],
                  depends : [vsfmrender],
                  timeout : 120)
             test('hueposterize', py,

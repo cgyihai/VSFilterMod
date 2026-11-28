@@ -332,6 +332,10 @@ public:
     double      mod_assembleAmount;
     double      mod_assembleSeed;
     double      mod_assembleSize;
+    double      mod_meshAmount;
+    double      mod_meshCx;
+    double      mod_meshCy;
+    double      mod_meshRadius;
     double mod_arcRadius;
     double mod_arcAngle;
     double mod_waveAmp;

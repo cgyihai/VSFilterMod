@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.31.0
+
+### 新特效标签
+
+- \mesh([amount[,cx,cy[,radius]]]) -- 径向透镜扭曲：正 amount 凸镜放大，
+  负值捏缩，0 关闭（裸标签 = 50）。cx/cy 透镜中心 bbox 相对 UV（默认 0.5/0.5），
+  radius 透镜半径输出像素（0 = bbox 较小边一半）。透镜外内容恒等不变；
+  amount 支持 `\t` 动画。
+
 ## 1.30.0
 
 ### 新特效标签

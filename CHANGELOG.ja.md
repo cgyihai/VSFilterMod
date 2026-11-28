@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | **日本語** | [한국어](CHANGELOG.ko.md)
 
+## 1.31.0
+
+### 新しいエフェクトタグ
+
+- \mesh([amount[,cx,cy[,radius]]]) -- 放射レンズ歪み：正の amount は凸レンズ
+  拡大、負はピンチ、0 で無効（裸タグ = 50）。cx/cy はレンズ中心の bbox 相対
+  UV（既定 0.5/0.5）、radius はレンズ半径の出力ピクセル（0 = bbox 短辺の半分）。
+  レンズ外はそのまま透過。amount は `\t` アニメーション対応。
+
 ## 1.30.0
 
 ### 新しいエフェクトタグ

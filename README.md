@@ -333,6 +333,16 @@ characters, `\N`/`\n` do not. Timing matches the reference
 renderer exactly.
 
 
+### `\mesh([amount[,cx,cy[,radius]]])` — radial lens distortion
+
+`\mesh` bends the event through a radial lens: positive `amount` magnifies
+like a convex lens (bulge), negative pinches towards the centre, 0 disables
+(bare tag = 50). `cx`/`cy` position the lens centre in bbox-relative UV
+(default 0.5/0.5), `radius` is the lens radius in output pixels
+(0 = half the smaller bbox dimension). Content outside the lens passes
+through unchanged and the amount is `\t`-animatable — animate it for
+liquid zoom-in/out transitions.
+
 ### `\tear([amount[,seed]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — tear/dissolve/assemble
 
 `\tear` splits the event along a jagged vertical noise seam into two

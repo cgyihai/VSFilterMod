@@ -3352,6 +3352,10 @@ void STSStyle::SetDefault()
     mod_assembleAmount = 0;
     mod_assembleSeed = 0;
     mod_assembleSize = 16;
+    mod_meshAmount = 0;
+    mod_meshCx = 0.5;
+    mod_meshCy = 0.5;
+    mod_meshRadius = 0;
     mod_arcRadius = 0;
     mod_arcAngle = 0;
     mod_waveAmp = 0;
@@ -3447,6 +3451,10 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_assembleAmount == s.mod_assembleAmount
            && mod_assembleSeed == s.mod_assembleSeed
            && mod_assembleSize == s.mod_assembleSize
+           && mod_meshAmount == s.mod_meshAmount
+           && mod_meshCx == s.mod_meshCx
+           && mod_meshCy == s.mod_meshCy
+           && mod_meshRadius == s.mod_meshRadius
            && mod_arcRadius == s.mod_arcRadius
            && mod_arcAngle == s.mod_arcAngle
            && mod_waveAmp == s.mod_waveAmp
@@ -3567,6 +3575,10 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_assembleAmount = s.mod_assembleAmount;
     mod_assembleSeed = s.mod_assembleSeed;
     mod_assembleSize = s.mod_assembleSize;
+    mod_meshAmount = s.mod_meshAmount;
+    mod_meshCx = s.mod_meshCx;
+    mod_meshCy = s.mod_meshCy;
+    mod_meshRadius = s.mod_meshRadius;
     mod_arcRadius = s.mod_arcRadius;
     mod_arcAngle = s.mod_arcAngle;
     mod_waveAmp = s.mod_waveAmp;

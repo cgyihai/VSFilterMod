@@ -333,6 +333,63 @@ static void CompositeFurCanvas(const std::vector<unsigned int>& scratch, SubPicD
     }
 }
 
+/* \mesh: radial lens distortion (bulge/pinch) through the displacement
+ * engine. dst pixels inside the radius pull from positions displaced
+ * towards/away from the centre by a smoothstep profile:
+ *   positive amount = magnify (bulge), negative = pinch.
+ * cx/cy are bbox-relative UV, radius output pixels (0 = half the smaller
+ * bbox dimension). Pure radial symmetric field — the classic liquify
+ * magnifier. */
+static void CompositeMeshCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
+                                const CRect& bbox, double amount, double cxu, double cyu, double radius)
+{
+    if(bbox.IsRectEmpty() || amount == 0) return;
+    const double bw = (double)(bbox.right - bbox.left);
+    const double bh = (double)(bbox.bottom - bbox.top);
+    if(radius <= 0) radius = (bw < bh ? bw : bh) / 2.0;
+    if(radius < 2) radius = 2;
+    const double cxp = bbox.left + cxu * bw;
+    const double cyp = bbox.top + cyu * bh;
+    /* iterate the whole event bbox: the lens only bends inside its radius,
+     * everything else passes through unchanged. */
+    const int left = (std::max)(0, (int)bbox.left);
+    const int right = (std::min)((int)spd.w, (int)bbox.right);
+    const int top = (std::max)(0, (int)bbox.top);
+    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom);
+    const double invr = 1.0 / radius;
+    for(int y = top; y < bottom; y++)
+    {
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        for(int x = left; x < right; x++)
+        {
+            const double dx = x - cxp;
+            const double dy = y - cyp;
+            const double r = sqrt(dx * dx + dy * dy);
+            if(r >= radius)
+            {
+                /* outside the lens the event passes through unchanged. */
+                OverPixel(drow, x, scratch[(size_t)y * spd.w + x]);
+                continue;
+            }
+            if(r < 0.5) continue;
+            /* smoothstep profile t = r/radius, k = amount scaled 0..1:
+             * the source sample radius is r*(1 - k*(1-t)^2): positive k
+             * pulls samples inward towards the centre so dst sees the
+             * magnified interior. */
+            const double t = r * invr;
+            const double fall = (1.0 - t) * (1.0 - t);
+            double k = amount * 0.01;
+            if(k > 0.95) k = 0.95;
+            if(k < -3.0) k = -3.0;
+            const double scale = 1.0 - k * fall;
+            const int srcq8x = (int)floor((cxp + dx * scale) * 256.0 + 0.5);
+            const int srcq8y = (int)floor((cyp + dy * scale) * 256.0 + 0.5);
+            const unsigned int spx = GatherBilinear(scratch, spd.w, spd.h, srcq8x, srcq8y);
+            OverPixel(drow, x, spx);
+        }
+    }
+}
+
 /* patch m038. tear/dissolve/assemble — all composite the event canvas with
  * noise-driven piece decomposition. All are \t-animatable amount parameters:
  * the user controls the timing, the renderer evaluates the geometry. */
@@ -2980,6 +3037,10 @@ CSubtitle::CSubtitle()
     m_assembleAmount = 0;
     m_assembleSeed = 0;
     m_assembleSize = 16;
+    m_meshAmount = 0;
+    m_meshCx = 0.5;
+    m_meshCy = 0.5;
+    m_meshRadius = 0;
     m_matteMode = 0;
     m_matteOffset = 1;
 #endif
@@ -5254,6 +5315,44 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
 #endif
         }
+        else if(cmd == L"mesh")
+        {
+#ifdef _VSMOD // patch m039. mesh
+            /* \mesh(amount[,cx,cy[,radius]]): radial lens distortion —
+             * positive amount magnifies (bulge), negative pinches, 0 off.
+             * cx/cy bbox-relative UV centre (default 0.5/0.5), radius output
+             * pixels (0 = half the smaller bbox dimension). \t-animatable. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_meshAmount = 50;
+                style.mod_meshCx = 0.5;
+                style.mod_meshCy = 0.5;
+                style.mod_meshRadius = 0;
+            }
+            else
+            {
+                const double amount = vsfm::WcsToD(params[0], NULL);
+                const double cx = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 0.5;
+                const double cy = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 0.5;
+                const double radius = params.GetCount() > 3 ? vsfm::WcsToD(params[3], NULL) : 0.0;
+                double na = CalcAnimation(amount, style.mod_meshAmount, fAnimate);
+                const double nx = CalcAnimation(cx, style.mod_meshCx, fAnimate);
+                const double ny = CalcAnimation(cy, style.mod_meshCy, fAnimate);
+                const double nr = CalcAnimation(radius, style.mod_meshRadius, fAnimate);
+                style.mod_meshAmount = na;
+                style.mod_meshCx = nx;
+                style.mod_meshCy = ny;
+                style.mod_meshRadius = nr < 0 ? 0 : nr;
+            }
+            if(sub)
+            {
+                sub->m_meshAmount = style.mod_meshAmount;
+                sub->m_meshCx = style.mod_meshCx;
+                sub->m_meshCy = style.mod_meshCy;
+                sub->m_meshRadius = style.mod_meshRadius;
+            }
+#endif
+        }
         else if(cmd == L"tear")
         {
 #ifdef _VSMOD // patch m038. tear
@@ -6547,7 +6646,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0)
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0)
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -7387,7 +7486,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -7568,9 +7667,32 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     accset = true;
                 }
             }
+            if(s->m_meshAmount != 0)
+            {
+                /* patch m039. mesh radial lens replaces the main copy. */
+                CompositeMeshCanvas(evtPixels, spd, localBBox, s->m_meshAmount,
+                                    s->m_meshCx, s->m_meshCy, s->m_meshRadius);
+                const double bw2 = (double)(localBBox.right - localBBox.left);
+                const double bh2 = (double)(localBBox.bottom - localBBox.top);
+                double rad = s->m_meshRadius > 0 ? s->m_meshRadius : (bw2 < bh2 ? bw2 : bh2) / 2.0;
+                const int margin = (int)(rad + 4);
+                CRect clipped(localBBox);
+                clipped.left -= margin; clipped.right += margin;
+                clipped.top -= margin; clipped.bottom += margin;
+                if(clipped.left < 0) clipped.left = 0;
+                if(clipped.top < 0) clipped.top = 0;
+                if(clipped.right > spd.w) clipped.right = spd.w;
+                if(clipped.bottom > spd.h) clipped.bottom = spd.h;
+                if(!clipped.IsRectEmpty())
+                {
+                    acc = accset ? (acc | clipped) : clipped;
+                    accset = true;
+                }
+            }
             /* the main copy is skipped when any canvas-replacing effect ran. */
             if(s->m_glitchIntensity <= 0 && s->m_rippleAmp <= 0 && s->m_furAmount <= 0
-               && s->m_tearAmount == 0 && s->m_dissolveAmount == 0 && s->m_assembleAmount == 0)
+               && s->m_tearAmount == 0 && s->m_dissolveAmount == 0 && s->m_assembleAmount == 0
+               && s->m_meshAmount == 0)
             {
                 CompositeEchoCanvas(evtPixels, spd, 0, 0, 256, localBBox);
                 CRect clipped(localBBox);

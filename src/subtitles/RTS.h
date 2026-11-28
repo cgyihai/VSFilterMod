@@ -250,6 +250,7 @@ public:
     double m_tearAmount, m_tearSeed;
     double m_dissolveAmount, m_dissolveSeed, m_dissolveSize;
     double m_assembleAmount, m_assembleSeed, m_assembleSize;
+    double m_meshAmount, m_meshCx, m_meshCy, m_meshRadius;
     int m_matteMode;
     int m_matteOffset;
 #endif

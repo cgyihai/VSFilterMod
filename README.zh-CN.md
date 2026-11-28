@@ -289,6 +289,13 @@ count 上限 32。`\echo0` 关闭；`\t` 动画全部参数。事件级：
 空格计入字符数，`\N`/`\n` 不计。时序与参考渲染器精确一致。
 
 
+### `\mesh([amount[,cx,cy[,radius]]])` — 径向透镜扭曲
+
+`\mesh` 将事件经径向透镜弯曲：正 amount 凸镜放大，负值向中心捏缩，0 关闭
+（裸标签 = 50）。cx/cy 透镜中心 bbox 相对 UV（默认 0.5/0.5），radius 透镜
+半径输出像素（0 = bbox 较小边一半）。透镜外内容恒等不变，amount 支持
+`\t` 动画——动画它即液态缩放转场。
+
 ### `\tear([amount[,seed]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — 撕裂/消散/聚散
 
 `\tear` 将事件沿锯齿噪声竖缝分成两片，分离 amount 输出像素（裸标签 = 20，

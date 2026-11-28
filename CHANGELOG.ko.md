@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | **한국어**
 
+## 1.31.0
+
+### 새 이펙트 태그
+
+- \mesh([amount[,cx,cy[,radius]]]) -- 방사형 렌즈 왜곡: 양의 amount는 볼록 렌즈
+  확대, 음수는 핀치, 0은 해제(기본 태그 = 50). cx/cy는 렌즈 중심의 bbox 상대
+  UV(기본 0.5/0.5), radius는 출력 픽셀 단위 렌즈 반경(0 = bbox 짧은 변의 절반).
+  렌즈 밖 내용은 그대로 통과. amount는 `\t` 애니메이션 지원.
+
 ## 1.30.0
 
 ### 새 이펙트 태그

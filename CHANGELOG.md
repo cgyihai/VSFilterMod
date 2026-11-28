@@ -2,6 +2,17 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.31.0
+
+### New effect tags
+
+- \mesh([amount[,cx,cy[,radius]]]) -- radial lens distortion: positive
+  `amount` magnifies like a convex lens (bulge), negative pinches, 0
+  disables (bare tag = 50). `cx`/`cy` position the lens centre in
+  bbox-relative UV (default 0.5/0.5), `radius` is the lens radius in
+  output pixels (0 = half the smaller bbox dimension). Content outside
+  the lens passes through unchanged; the amount is `\t`-animatable.
+
 ## 1.30.0
 
 ### New effect tags
