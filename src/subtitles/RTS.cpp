@@ -210,6 +210,129 @@ static void CompositeGlitchCanvas(const std::vector<unsigned int>& scratch, SubP
     }
 }
 
+/* patch m037. displacement engine: backward-gather bilinear resampling of
+ * the event canvas, composited over the frame with the same integer
+ * premultiplied-over math as echo. du/dv are Q8 fixed-point displacements
+ * (1/256 pixel) evaluated per pixel by the calling effect; out-of-bounds
+ * samples read as transparent. All interpolation is integer fixed point,
+ * bit-exact across platforms. */
+static inline unsigned int GatherBilinear(const std::vector<unsigned int>& scratch,
+                                          int w, int h, int sxq8, int syq8)
+{
+    const int ix = sxq8 >> 8;
+    const int iy = syq8 >> 8;
+    const int fx = sxq8 & 255;
+    const int fy = syq8 & 255;
+    unsigned int c00 = 0xff000000u, c10 = 0xff000000u, c01 = 0xff000000u, c11 = 0xff000000u;
+    if(ix >= 0 && ix < w)
+    {
+        if(iy >= 0 && iy < h) c00 = scratch[(size_t)iy * w + ix];
+        if(iy + 1 >= 0 && iy + 1 < h) c01 = scratch[(size_t)(iy + 1) * w + ix];
+    }
+    if(ix + 1 >= 0 && ix + 1 < w)
+    {
+        if(iy >= 0 && iy < h) c10 = scratch[(size_t)iy * w + ix + 1];
+        if(iy + 1 >= 0 && iy + 1 < h) c11 = scratch[(size_t)(iy + 1) * w + ix + 1];
+    }
+    const unsigned int w00 = (256 - fx) * (256 - fy);
+    const unsigned int w10 = fx * (256 - fy);
+    const unsigned int w01 = (256 - fx) * fy;
+    const unsigned int w11 = fx * fy;
+    unsigned int out = 0;
+    for(int ch = 0; ch < 4; ch++)
+    {
+        const unsigned int sh = ch * 8;
+        const unsigned int v = ((c00 >> sh) & 0xff) * w00 + ((c10 >> sh) & 0xff) * w10
+                             + ((c01 >> sh) & 0xff) * w01 + ((c11 >> sh) & 0xff) * w11;
+        unsigned int b = (v + 32768) >> 16;
+        if(b > 255) b = 255;
+        out |= b << sh;
+    }
+    return out;
+}
+
+/* composite one resampled pixel over the frame pixel — echo math. */
+static inline void OverPixel(unsigned int* drow, int dx, unsigned int spx)
+{
+    const unsigned int opacity = 0xff - (spx >> 24);
+    if(!opacity) return;
+    const unsigned int sb = spx & 0xff;
+    const unsigned int sg = (spx >> 8) & 0xff;
+    const unsigned int sr = (spx >> 16) & 0xff;
+    const unsigned int inv = 255 - opacity;
+    const unsigned int dpx = drow[dx];
+    unsigned int db = sb + ((dpx & 0xff) * inv + 127) / 255;
+    unsigned int dg = sg + (((dpx >> 8) & 0xff) * inv + 127) / 255;
+    unsigned int dr = sr + (((dpx >> 16) & 0xff) * inv + 127) / 255;
+    unsigned int da = ((dpx >> 24) * inv + 127) / 255;
+    if(db > 255) db = 255;
+    if(dg > 255) dg = 255;
+    if(dr > 255) dr = 255;
+    drow[dx] = db | (dg << 8) | (dr << 16) | (da << 24);
+}
+
+/* \ripple: horizontal shear displacement du = amp*sin(2*pi*(yrel/freq + phase)).
+ * amp/freq are output pixels, phase in waves. The iteration region expands
+ * by the amplitude so displaced ink is never clipped. */
+static void CompositeRippleCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
+                                  const CRect& bbox, double amp, double freq, double phaseWaves)
+{
+    if(bbox.IsRectEmpty() || amp == 0 || freq == 0) return;
+    const int margin = (int)(amp < 0 ? -amp : amp) + 2;
+    const int left = (std::max)(0, (int)bbox.left - margin);
+    const int right = (std::min)((int)spd.w, (int)bbox.right + margin);
+    const int top = (std::max)(0, (int)bbox.top - 2);
+    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom + 2);
+    for(int y = top; y < bottom; y++)
+    {
+        const double yrel = (double)(y - bbox.top);
+        const double theta = 2.0 * 3.14159265358979323846 * (yrel / freq + phaseWaves);
+        const double du = amp * vsfm::DetSin(theta);
+        const int duq8 = (int)floor(du * 256.0 + (du >= 0 ? 0.5 : -0.5));
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        for(int x = left; x < right; x++)
+        {
+            const unsigned int spx = GatherBilinear(scratch, spd.w, spd.h, (x << 8) + duq8, y << 8);
+            OverPixel(drow, x, spx);
+        }
+    }
+}
+
+/* \fur: noise-driven two-axis displacement with a 2-pixel lattice, the
+ * shimmering edge fuzz emerging naturally because bilinear resampling of
+ * the solid interior is a visual no-op. seed is time-quantised by caller. */
+static void CompositeFurCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
+                               const CRect& bbox, int amountQ8, unsigned int seed)
+{
+    if(bbox.IsRectEmpty() || amountQ8 == 0) return;
+    const int margin = (amountQ8 >> 8) + 2;
+    const int left = (std::max)(0, (int)bbox.left - margin);
+    const int right = (std::min)((int)spd.w, (int)bbox.right + margin);
+    const int top = (std::max)(0, (int)bbox.top - margin);
+    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom + margin);
+    for(int y = top; y < bottom; y++)
+    {
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        for(int x = left; x < right; x++)
+        {
+            /* edge anchoring: the displacement scales with the destination
+             * pixel's non-solidness, so the fully opaque interior stays put
+             * (no corrosion holes) while edges and the near exterior fuzz
+             * outwards into hairs. */
+            const unsigned int dorig = scratch[(size_t)y * spd.w + x];
+            const unsigned int solidity = 0xff - (dorig >> 24); /* 255 solid interior */
+            const unsigned int scale255 = 255 - solidity;
+            const int nx = vn_value(x, y, 1, seed);
+            const int ny = vn_value(x, y, 1, seed + 0x9e37u);
+            const int duq8 = (int)((nx - 128) * amountQ8 / 128 * (int)scale255 / 255);
+            const int dvq8 = (int)((ny - 128) * amountQ8 / 128 * (int)scale255 / 255);
+            const unsigned int spx = GatherBilinear(scratch, spd.w, spd.h,
+                                                    (x << 8) + duq8, (y << 8) + dvq8);
+            OverPixel(drow, x, spx);
+        }
+    }
+}
+
 /* \reflect: composite a vertically mirrored copy of the event canvas below
  * the bbox. The mirror surface sits at row bbox.bottom+gap; source row sy
  * lands at 2*M-1-sy. Alpha is scaled by strength (percent at the mirror
@@ -2738,6 +2861,11 @@ CSubtitle::CSubtitle()
     m_reflectFade = 0;
     m_glitchIntensity = 0;
     m_glitchSpeed = 12;
+    m_rippleAmp = 0;
+    m_rippleFreq = 32;
+    m_rippleSpeed = 1;
+    m_furAmount = 0;
+    m_furSpeed = 8;
     m_matteMode = 0;
     m_matteOffset = 1;
 #endif
@@ -3668,6 +3796,18 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
 #endif
         else if(!cmd.Find(L"fax") || !cmd.Find(L"fay"))
             params.Add(cmd.Mid(3)), cmd = cmd.Left(3);
+        else if(!cmd.Find(L"fur"))
+        {
+            if(cmd.GetLength() > 3)
+            {
+                const WCHAR suffixStart = cmd[3];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '-' || suffixStart == '+' || suffixStart == '.')
+                {
+                    params.Add(cmd.Mid(3));
+                    cmd = cmd.Left(3);
+                }
+            }
+        }
         else if(!cmd.Find(L"fr"))
             params.Add(cmd.Mid(2)), cmd = cmd.Left(2);
         else if(!cmd.Find(L"fscx") || !cmd.Find(L"fscy"))
@@ -3867,6 +4007,18 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         else if(!cmd.Find(L"rnd"))
             params.Add(cmd.Mid(3)), cmd = cmd.Left(3);
 #endif
+        else if(!cmd.Find(L"ripple"))
+        {
+            if(cmd.GetLength() > 6)
+            {
+                const WCHAR suffixStart = cmd[6];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '-' || suffixStart == '+' || suffixStart == '.')
+                {
+                    params.Add(cmd.Mid(6));
+                    cmd = cmd.Left(6);
+                }
+            }
+        }
         else if(!cmd.Find(L"reflect"))
             ;
         else if(!cmd.Find(L"r"))
@@ -4913,6 +5065,69 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
          * dx/dy are per-copy offsets in output pixels, falloff the per-step
          * alpha multiplier (default 0.5). \echo0 disables. Event-level: the
          * parameters of the last override block win for the whole line. */
+        else if(cmd == L"ripple")
+        {
+#ifdef _VSMOD // patch m037. water ripple
+            /* \ripple([amp[,freq[,speed]]]): horizontal shear water ripple.
+             * amp output pixels (default 4), freq wavelength in output pixels
+             * (default 32), speed waves per second (default 1, 0 = static).
+             * \ripple(0) disables. Event-level: last block wins. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_rippleAmp = 4;
+                style.mod_rippleFreq = 32;
+                style.mod_rippleSpeed = 1;
+            }
+            else
+            {
+                const double amp = vsfm::WcsToD(params[0], NULL);
+                const double freq = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 32.0;
+                const double speed = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 1.0;
+                double na = CalcAnimation(amp, style.mod_rippleAmp, fAnimate);
+                const double nf = CalcAnimation(freq, style.mod_rippleFreq, fAnimate);
+                const double ns = CalcAnimation(speed, style.mod_rippleSpeed, fAnimate);
+                na = !(na > 0) ? 0 : na > 64 ? 64 : na;
+                style.mod_rippleAmp = na;
+                style.mod_rippleFreq = nf > 4 ? nf : 4;
+                style.mod_rippleSpeed = ns;
+            }
+            if(sub)
+            {
+                sub->m_rippleAmp = style.mod_rippleAmp;
+                sub->m_rippleFreq = style.mod_rippleFreq;
+                sub->m_rippleSpeed = style.mod_rippleSpeed;
+            }
+#endif
+        }
+        else if(cmd == L"fur")
+        {
+#ifdef _VSMOD // patch m037. fur edges
+            /* \fur([amount[,speed]]): noise-displaced fuzzy edges. amount is
+             * the max displacement in output pixels (default 2, 0 disables),
+             * speed the noise quantisation steps per second (default 8,
+             * 0 = static). Event-level: last block wins. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_furAmount = 2;
+                style.mod_furSpeed = 8;
+            }
+            else
+            {
+                const double amount = vsfm::WcsToD(params[0], NULL);
+                const double speed = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 8.0;
+                double na = CalcAnimation(amount, style.mod_furAmount, fAnimate);
+                const double ns = CalcAnimation(speed, style.mod_furSpeed, fAnimate);
+                na = !(na > 0) ? 0 : na > 16 ? 16 : na;
+                style.mod_furAmount = na;
+                style.mod_furSpeed = ns > 1000 ? 1000 : ns < 0 ? 0 : ns;
+            }
+            if(sub)
+            {
+                sub->m_furAmount = style.mod_furAmount;
+                sub->m_furSpeed = style.mod_furSpeed;
+            }
+#endif
+        }
         else if(cmd == L"glitch")
         {
 #ifdef _VSMOD // patch m034. glitch interference
@@ -6114,7 +6329,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0)
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0)
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -6954,7 +7169,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -7032,7 +7247,52 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     accset = true;
                 }
             }
-            else
+            if(s->m_rippleAmp > 0)
+            {
+                /* patch m037. the rippled resample replaces the main copy.
+                 * phase advances in waves per second. */
+                const double phaseWaves = s->m_rippleSpeed * ((double)t / 1000.0);
+                CompositeRippleCanvas(evtPixels, spd, localBBox, s->m_rippleAmp,
+                                      s->m_rippleFreq > 0 ? s->m_rippleFreq : 32.0, phaseWaves);
+                const int margin = (int)(s->m_rippleAmp + 0.5) + 2;
+                CRect clipped(localBBox);
+                clipped.left -= margin; clipped.right += margin;
+                clipped.top -= 2; clipped.bottom += 2;
+                if(clipped.left < 0) clipped.left = 0;
+                if(clipped.top < 0) clipped.top = 0;
+                if(clipped.right > spd.w) clipped.right = spd.w;
+                if(clipped.bottom > spd.h) clipped.bottom = spd.h;
+                if(!clipped.IsRectEmpty())
+                {
+                    acc = accset ? (acc | clipped) : clipped;
+                    accset = true;
+                }
+            }
+            if(s->m_furAmount > 0)
+            {
+                /* patch m037. fur resample; noise seed quantised by speed. */
+                const int fspeed = (int)(s->m_furSpeed + 0.5);
+                unsigned int fseed = 0x3501u;
+                if(fspeed > 0)
+                    fseed += (unsigned int)((long long)t * fspeed / 1000);
+                const int amountQ8 = (int)(s->m_furAmount * 256.0 + 0.5);
+                CompositeFurCanvas(evtPixels, spd, localBBox, amountQ8, fseed);
+                const int margin = (int)(s->m_furAmount + 0.5) + 2;
+                CRect clipped(localBBox);
+                clipped.left -= margin; clipped.right += margin;
+                clipped.top -= margin; clipped.bottom += margin;
+                if(clipped.left < 0) clipped.left = 0;
+                if(clipped.top < 0) clipped.top = 0;
+                if(clipped.right > spd.w) clipped.right = spd.w;
+                if(clipped.bottom > spd.h) clipped.bottom = spd.h;
+                if(!clipped.IsRectEmpty())
+                {
+                    acc = accset ? (acc | clipped) : clipped;
+                    accset = true;
+                }
+            }
+            /* the main copy is skipped when any canvas-replacing effect ran. */
+            if(s->m_glitchIntensity <= 0 && s->m_rippleAmp <= 0 && s->m_furAmount <= 0)
             {
                 CompositeEchoCanvas(evtPixels, spd, 0, 0, 256, localBBox);
                 CRect clipped(localBBox);

@@ -319,6 +319,11 @@ public:
     double      mod_cylRadius;
     double      mod_cylAngle;
     double      mod_cylSpeed;
+    double      mod_rippleAmp;
+    double      mod_rippleFreq;
+    double      mod_rippleSpeed;
+    double      mod_furAmount;
+    double      mod_furSpeed;
     double mod_arcRadius;
     double mod_arcAngle;
     double mod_waveAmp;

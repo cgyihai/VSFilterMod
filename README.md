@@ -333,6 +333,20 @@ characters, `\N`/`\n` do not. Timing matches the reference
 renderer exactly.
 
 
+### `\ripple([amp[,freq[,speed]]])` / `\fur([amount[,speed]])` — displacement effects
+
+`\ripple` applies a horizontal water shear: rows displace sideways by
+`amp*sin(2*pi*(y/freq + phase))`, resampled through a bit-exact bilinear
+displacement engine. `amp`/`freq` are output pixels, `speed` waves per
+second (bare tag = 4/32/1, `\ripple(0)` disables).
+`\fur` fuzzes edges with two-axis noise displacement; edge anchoring keeps
+the opaque interior intact while edges fuzz outward into hairs. `amount` is
+the maximum displacement in output pixels (bare tag = 2, `\fur(0)`
+disables), `speed` the noise quantisation steps per second (default 8,
+0 = static). Both composite everything drawn into the event canvas,
+including borders and shadows.
+
+
 ### `\cyl(radius[,angle[,speed]])` — cylinder text
 
 Wraps the line baseline onto a vertical-axis cylinder of `radius` output

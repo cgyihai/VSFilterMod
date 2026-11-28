@@ -492,6 +492,16 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "圆柱曲面文字，半径输出像素/起始角度/转速度每秒，0关闭"
     },
     {
+      "name": "ripple",
+      "signature": "\\ripple([amp[,freq[,speed]]])",
+      "help": "水波纹水平剪切，幅度/波长像素/波速每秒，0关闭"
+    },
+    {
+      "name": "fur",
+      "signature": "\\fur([amount[,speed]])",
+      "help": "毛边噪声位移，幅度像素/噪声步进每秒，0关闭"
+    },
+    {
       "name": "kk",
       "signature": "\\kk(charcount[,d1[,d2...]])",
       "help": "打字机逐字显现；延迟单位厘秒累积，空缺默认100"

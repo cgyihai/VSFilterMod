@@ -3339,6 +3339,11 @@ void STSStyle::SetDefault()
     mod_cylRadius = 0;
     mod_cylAngle = 0;
     mod_cylSpeed = 0;
+    mod_rippleAmp = 0;
+    mod_rippleFreq = 0;
+    mod_rippleSpeed = 0;
+    mod_furAmount = 0;
+    mod_furSpeed = 0;
     mod_arcRadius = 0;
     mod_arcAngle = 0;
     mod_waveAmp = 0;
@@ -3421,6 +3426,11 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_cylRadius == s.mod_cylRadius
            && mod_cylAngle == s.mod_cylAngle
            && mod_cylSpeed == s.mod_cylSpeed
+           && mod_rippleAmp == s.mod_rippleAmp
+           && mod_rippleFreq == s.mod_rippleFreq
+           && mod_rippleSpeed == s.mod_rippleSpeed
+           && mod_furAmount == s.mod_furAmount
+           && mod_furSpeed == s.mod_furSpeed
            && mod_arcRadius == s.mod_arcRadius
            && mod_arcAngle == s.mod_arcAngle
            && mod_waveAmp == s.mod_waveAmp
@@ -3528,6 +3538,11 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_cylRadius = s.mod_cylRadius;
     mod_cylAngle = s.mod_cylAngle;
     mod_cylSpeed = s.mod_cylSpeed;
+    mod_rippleAmp = s.mod_rippleAmp;
+    mod_rippleFreq = s.mod_rippleFreq;
+    mod_rippleSpeed = s.mod_rippleSpeed;
+    mod_furAmount = s.mod_furAmount;
+    mod_furSpeed = s.mod_furSpeed;
     mod_arcRadius = s.mod_arcRadius;
     mod_arcAngle = s.mod_arcAngle;
     mod_waveAmp = s.mod_waveAmp;

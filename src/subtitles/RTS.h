@@ -245,6 +245,8 @@ public:
     double m_echoDx, m_echoDy, m_echoFalloff;
     double m_reflectStrength, m_reflectGap, m_reflectFade;
     double m_glitchIntensity, m_glitchSpeed;
+    double m_rippleAmp, m_rippleFreq, m_rippleSpeed;
+    double m_furAmount, m_furSpeed;
     int m_matteMode;
     int m_matteOffset;
 #endif

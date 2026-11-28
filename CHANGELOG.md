@@ -2,6 +2,26 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.29.0
+
+### New effect tags
+
+- \ripple([amp[,freq[,speed]]]) -- water ripple: horizontal shear displacement
+  `amp*sin(2*pi*(y/freq + phase))` resampled through the new bilinear
+  displacement engine. amp/freq are output pixels, speed is waves per second
+  (bare tag = 4/32/1, `\ripple(0)` disables).
+- \fur([amount[,speed]]) -- fur edges: two-axis noise displacement with edge
+  anchoring — fully opaque interior pixels stay put (no corrosion holes)
+  while edges fuzz outward into hairs. amount is the maximum displacement in
+  output pixels (bare tag = 2, `\fur(0)` disables), speed the noise
+  quantisation steps per second (default 8, 0 = static).
+
+### Infrastructure
+
+- UV displacement engine: backward-gather bilinear resampling of the event
+  canvas in integer fixed point (Q8 displacements), bit-exact across
+  platforms. This is the foundation the mesh warp will build on.
+
 ## 1.28.0
 
 ### New effect tags
