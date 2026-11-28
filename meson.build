@@ -1,5 +1,5 @@
 project('vsfiltermod', 'c', 'cpp',
-    version : '1.29.0',
+    version : '1.30.0',
     license : 'GPL-2.0-or-later',
     meson_version : '>=0.59.0',
     default_options : [
@@ -503,6 +503,12 @@ if get_option('tests')
                  args : [files('tests/ripplefur.py'),
                          vsfmrender.full_path(),
                          meson.current_build_dir() / 'ripplefur-test'],
+                 depends : [vsfmrender],
+                 timeout : 120)
+            test('tear', py,
+                 args : [files('tests/tear.py'),
+                         vsfmrender.full_path(),
+                         meson.current_build_dir() / 'tear-test'],
                  depends : [vsfmrender],
                  timeout : 120)
             test('hueposterize', py,

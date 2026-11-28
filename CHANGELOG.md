@@ -2,6 +2,23 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.30.0
+
+### New effect tags
+
+- \tear([amount[,seed]]) -- paper tear: the event splits along a jagged
+  vertical noise seam into two pieces that separate by `amount` output
+  pixels (bare tag = 20, `\tear(0)` closes the tear). Fractional offsets
+  resample through the displacement engine; the seam is event-intrinsic and
+  the amount is `\t`-animatable.
+- \dissolve([amount[,seed[,size]]]) -- block dissolve: pixels vanish in
+  noise order as `amount` percent of blocks drop out (bare tag = 50, 0 =
+  intact). `size` is the block edge in output pixels (default 4).
+- \assemble([amount[,seed[,size]]]) -- shard gather: the event shatters
+  into a grid of shards scattered outward by noise up to `amount` output
+  pixels (bare tag = 60, 0 = fully assembled, `size` shard edge default 16).
+  Animate amount down to zero for the gather-in transition.
+
 ## 1.29.0
 
 ### New effect tags

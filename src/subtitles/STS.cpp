@@ -3344,6 +3344,14 @@ void STSStyle::SetDefault()
     mod_rippleSpeed = 0;
     mod_furAmount = 0;
     mod_furSpeed = 0;
+    mod_tearAmount = 0;
+    mod_tearSeed = 0;
+    mod_dissolveAmount = 0;
+    mod_dissolveSeed = 0;
+    mod_dissolveSize = 4;
+    mod_assembleAmount = 0;
+    mod_assembleSeed = 0;
+    mod_assembleSize = 16;
     mod_arcRadius = 0;
     mod_arcAngle = 0;
     mod_waveAmp = 0;
@@ -3431,6 +3439,14 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_rippleSpeed == s.mod_rippleSpeed
            && mod_furAmount == s.mod_furAmount
            && mod_furSpeed == s.mod_furSpeed
+           && mod_tearAmount == s.mod_tearAmount
+           && mod_tearSeed == s.mod_tearSeed
+           && mod_dissolveAmount == s.mod_dissolveAmount
+           && mod_dissolveSeed == s.mod_dissolveSeed
+           && mod_dissolveSize == s.mod_dissolveSize
+           && mod_assembleAmount == s.mod_assembleAmount
+           && mod_assembleSeed == s.mod_assembleSeed
+           && mod_assembleSize == s.mod_assembleSize
            && mod_arcRadius == s.mod_arcRadius
            && mod_arcAngle == s.mod_arcAngle
            && mod_waveAmp == s.mod_waveAmp
@@ -3543,6 +3559,14 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_rippleSpeed = s.mod_rippleSpeed;
     mod_furAmount = s.mod_furAmount;
     mod_furSpeed = s.mod_furSpeed;
+    mod_tearAmount = s.mod_tearAmount;
+    mod_tearSeed = s.mod_tearSeed;
+    mod_dissolveAmount = s.mod_dissolveAmount;
+    mod_dissolveSeed = s.mod_dissolveSeed;
+    mod_dissolveSize = s.mod_dissolveSize;
+    mod_assembleAmount = s.mod_assembleAmount;
+    mod_assembleSeed = s.mod_assembleSeed;
+    mod_assembleSize = s.mod_assembleSize;
     mod_arcRadius = s.mod_arcRadius;
     mod_arcAngle = s.mod_arcAngle;
     mod_waveAmp = s.mod_waveAmp;

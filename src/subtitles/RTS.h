@@ -247,6 +247,9 @@ public:
     double m_glitchIntensity, m_glitchSpeed;
     double m_rippleAmp, m_rippleFreq, m_rippleSpeed;
     double m_furAmount, m_furSpeed;
+    double m_tearAmount, m_tearSeed;
+    double m_dissolveAmount, m_dissolveSeed, m_dissolveSize;
+    double m_assembleAmount, m_assembleSeed, m_assembleSize;
     int m_matteMode;
     int m_matteOffset;
 #endif

@@ -426,7 +426,8 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 - 测试断言模式：ripple 行质心振荡（ reversal 计数）+均匀字形对照（字形噪声主导
   时对照无意义——必须用 IIIIIIII 均匀字形）；fur 内部实心度保持>55%+微弱 alpha
   population 增长。
-- 前缀冲突双案例：ripple 需防 ``（reflect/rgb 先例）、fur 需防 `r`（frx/fry/frz
+- 前缀冲突双案例：ripple 需防 `
+`（reflect/rgb 先例）、fur 需防 `r`（frx/fry/frz
   紧凑后缀链）——f 开头标签必须检查 fr 链。
 
 ## 候选史诗 2/3 备注
@@ -553,3 +554,18 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 9. 批次九·网格扭曲：`\mesh` NxM 控制点双线性变形——任意曲面兜底基建，布料跟踪数据由外部工具导出逐帧关键帧驱动
 
 关键架构共识：动态效果用事件内时间演化（kk 已验证链路）；噪声必须整数哈希；画布后处理走 matte/echo tspd 重定向基建；凡涉及位图重采样的效果都在批次七之后。
+
+## patch m038: 撕裂/消散/聚散（v1.30.0 / Windows v2.31.0.0，已完成）
+
+- `\tear(amount[,seed])` 纸片撕裂：锯齿噪声竖缝（值噪声绕 bbox 中心 ±宽/8 抖动），
+  两片平移分离；`\dissolve(amount[,seed[,size]])` 块状消散（噪声顺序消失百分比）；
+  `\assemble(amount[,seed[,size]])` 网格碎片噪声散射。三者均画布级，
+  复用 m037 位移引擎/OverPixel，amount 全部 `\t` 可动画（用户掌控时序）。
+- **撕裂的反向采集分段规则**：缝隙在源空间固定，dst x < seam-amount/2 采 x+amount/2
+  （左片左移）、x >= seam+amount/2 采 x-amount/2、中间为张开的空洞——无重叠无错位。
+- **碎片方向免三角**：dx/dy 直接取两路噪声字节 [-1,1]，幅度第三路噪声——网格碎片的
+  随机方向无需角度归一化。
+- assemble 前缀冲突：以 a 开头，保护必须置于 arc 保护块同区（`\a` 分支之前）。
+- 测试教训：tear 不毁墨（总量保持断言）+中央空洞带断言；dissolve 单调性用 25%/75%
+  双点；assemble 散射用 x/y 总跨度超过对照。
+

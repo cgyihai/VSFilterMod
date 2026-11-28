@@ -2,6 +2,19 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | **한국어**
 
+## 1.30.0
+
+### 새 이펙트 태그
+
+- \tear([amount[,seed]]) -- 종이 찢기: 이벤트가 톱니 노이즈 수직 이음선을 따라
+  두 조각으로 갈라져 amount 출력 픽셀만큼 벌어집니다(기본 태그 = 20, 0 = 닫힘).
+  amount는 `\t` 애니메이션 지원.
+- \dissolve([amount[,seed[,size]]]) -- 블록 디졸브: 블록이 노이즈 순서로
+  amount 퍼센트 사라집니다(기본 태그 = 50, 0 = 온전). size 블록 변 길이(기본 4).
+- \assemble([amount[,seed[,size]]]) -- 파편 모임: 그리드 파편이 노이즈로
+  최대 amount 출력 픽셀 흩어집니다(기본 태그 = 60, 0 = 완전 결합, size 기본 16).
+  amount를 0으로 애니메이션하면 모임 전환.
+
 ## 1.29.0
 
 ### 새 이펙트 태그

@@ -324,6 +324,14 @@ public:
     double      mod_rippleSpeed;
     double      mod_furAmount;
     double      mod_furSpeed;
+    double      mod_tearAmount;
+    double      mod_tearSeed;
+    double      mod_dissolveAmount;
+    double      mod_dissolveSeed;
+    double      mod_dissolveSize;
+    double      mod_assembleAmount;
+    double      mod_assembleSeed;
+    double      mod_assembleSize;
     double mod_arcRadius;
     double mod_arcAngle;
     double mod_waveAmp;

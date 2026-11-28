@@ -492,6 +492,21 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "圆柱曲面文字，半径输出像素/起始角度/转速度每秒，0关闭"
     },
     {
+      "name": "tear",
+      "signature": "\\tear([amount[,seed]])",
+      "help": "纸片撕裂：锯齿噪缝分成两片分离 amount 像素，0 闭合，t 可动画"
+    },
+    {
+      "name": "dissolve",
+      "signature": "\\dissolve([amount[,seed[,size]]])",
+      "help": "块状消散：方块按噪声顺序消失 amount 百分比，size 块边长像素"
+    },
+    {
+      "name": "assemble",
+      "signature": "\\assemble([amount[,seed[,size]]])",
+      "help": "碎片聚散：网格碎片噪声散射 amount 像素，动画到 0 即聚拢"
+    },
+    {
       "name": "ripple",
       "signature": "\\ripple([amp[,freq[,speed]]])",
       "help": "水波纹水平剪切，幅度/波长像素/波速每秒，0关闭"

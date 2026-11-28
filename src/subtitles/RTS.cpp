@@ -333,6 +333,112 @@ static void CompositeFurCanvas(const std::vector<unsigned int>& scratch, SubPicD
     }
 }
 
+/* patch m038. tear/dissolve/assemble — all composite the event canvas with
+ * noise-driven piece decomposition. All are \t-animatable amount parameters:
+ * the user controls the timing, the renderer evaluates the geometry. */
+
+/* \tear: paper tear along a jagged vertical seam. The seam x position
+ * oscillates around the bbox center by value noise (amplitude width/8).
+ * Left piece shifts -amount/2, right piece +amount/2 (Q8 fractional via
+ * backward gather): dst left of seam-amount/2 pulls from x+amount/2 (the
+ * left piece moved left), dst right of seam+amount/2 pulls x-amount/2,
+ * the strip in between is the opened gap. */
+static void CompositeTearCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
+                                const CRect& bbox, double amount, unsigned int seed)
+{
+    if(bbox.IsRectEmpty() || amount == 0) return;
+    const int cx = (int)((bbox.left + bbox.right) / 2);
+    const int bw = (int)(bbox.right - bbox.left);
+    const int noiseW = bw / 8 > 2 ? bw / 8 : 2;
+    const int halfq8 = (int)floor(amount * 128.0 + 0.5); /* amount/2 in Q8 */
+    const int margin = (int)(amount < 0 ? -amount : amount) / 2 + 2;
+    const int left = (std::max)(0, (int)bbox.left - margin);
+    const int right = (std::min)((int)spd.w, (int)bbox.right + margin);
+    const int top = (std::max)(0, (int)bbox.top);
+    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom);
+    const int halfpx = (int)(amount / 2.0 + 0.5);
+    for(int y = top; y < bottom; y++)
+    {
+        /* seam in source space: center + value noise in +/- noiseW */
+        const int nv = vn_value(cx / 4, y, 2, seed) - 128;
+        const int seam = cx + nv * noiseW / 128;
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        for(int x = left; x < right; x++)
+        {
+            int srcq8;
+            if(x < seam - halfpx) srcq8 = (x << 8) + halfq8;       /* left piece moved left */
+            else if(x >= seam + halfpx) srcq8 = (x << 8) - halfq8; /* right piece moved right */
+            else continue; /* the opened gap */
+            const unsigned int spx = GatherBilinear(scratch, spd.w, spd.h, srcq8, y << 8);
+            OverPixel(drow, x, spx);
+        }
+    }
+}
+
+/* \dissolve: blocks vanish in noise order. amount is the percent dissolved:
+ * a block is visible when its noise byte scaled to percent >= amount. */
+static void CompositeDissolveCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
+                                    const CRect& bbox, double amount, unsigned int seed, int bsize)
+{
+    if(bbox.IsRectEmpty()) return;
+    if(bsize < 1) bsize = 4;
+    const int top = (std::max)(0, (int)bbox.top);
+    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom);
+    const int left = (std::max)(0, (int)bbox.left);
+    const int right = (std::min)((int)spd.w, (int)bbox.right);
+    const int athresh = (int)(amount * 255.0 / 100.0 + 0.5);
+    for(int y = top; y < bottom; y++)
+    {
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        for(int x = left; x < right; x++)
+        {
+            /* block coordinates in bbox-relative space so the field is
+             * event-intrinsic */
+            const int bx = (x - (int)bbox.left) / bsize;
+            const int by = (y - (int)bbox.top) / bsize;
+            if(vn_pixel(bx, by, seed) < athresh) continue;
+            const unsigned int spx = scratch[(size_t)y * spd.w + x];
+            OverPixel(drow, x, spx);
+        }
+    }
+}
+
+/* \assemble: grid shards scattered outward by noise, gathering as amount
+ * decreases (0 = assembled). Each block flies in its own noise direction,
+ * distance scaled by a second channel. Backward gather: dst in block b
+ * pulls from the block's displaced source position. */
+static void CompositeAssembleCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
+                                    const CRect& bbox, double amount, unsigned int seed, int bsize)
+{
+    if(bbox.IsRectEmpty() || amount == 0) return;
+    if(bsize < 2) bsize = 16;
+    const int margin = (int)(amount + 0.5) + 2;
+    const int left = (std::max)(0, (int)bbox.left - margin);
+    const int right = (std::min)((int)spd.w, (int)bbox.right + margin);
+    const int top = (std::max)(0, (int)bbox.top - margin);
+    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom + margin);
+    const int amountQ8 = (int)floor(amount * 256.0 + 0.5);
+    for(int y = top; y < bottom; y++)
+    {
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        for(int x = left; x < right; x++)
+        {
+            const int bx = (x - (int)bbox.left) / bsize;
+            const int by = (y - (int)bbox.top) / bsize;
+            /* direction: full-circle unit-ish vector from noise angle.
+             * use two channels as dx/dy in [-1,1], no trig needed. */
+            const int dxn = vn_pixel(bx * 3 + 11, by * 3 + 7, seed) - 128;
+            const int dyn = vn_pixel(bx * 3 + 5, by * 3 + 13, seed + 0x77u) - 128;
+            const int mag = vn_pixel(bx, by, seed + 0x3121u); /* 0..255 */
+            const int duq8 = dxn * mag * amountQ8 / (128 * 255);
+            const int dvq8 = dyn * mag * amountQ8 / (128 * 255);
+            const unsigned int spx = GatherBilinear(scratch, spd.w, spd.h,
+                                                    (x << 8) + duq8, (y << 8) + dvq8);
+            OverPixel(drow, x, spx);
+        }
+    }
+}
+
 /* \reflect: composite a vertically mirrored copy of the event canvas below
  * the bbox. The mirror surface sits at row bbox.bottom+gap; source row sy
  * lands at 2*M-1-sy. Alpha is scaled by strength (percent at the mirror
@@ -2866,6 +2972,14 @@ CSubtitle::CSubtitle()
     m_rippleSpeed = 1;
     m_furAmount = 0;
     m_furSpeed = 8;
+    m_tearAmount = 0;
+    m_tearSeed = 0;
+    m_dissolveAmount = 0;
+    m_dissolveSeed = 0;
+    m_dissolveSize = 4;
+    m_assembleAmount = 0;
+    m_assembleSeed = 0;
+    m_assembleSize = 16;
     m_matteMode = 0;
     m_matteOffset = 1;
 #endif
@@ -3705,6 +3819,18 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         }
 #endif
 #ifdef _VSMOD // patch m017. arc text: must precede the a prefix branch
+        else if(!cmd.Find(L"assemble"))
+        {
+            if(cmd.GetLength() > 8)
+            {
+                const WCHAR suffixStart = cmd[8];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '-' || suffixStart == '+' || suffixStart == '.')
+                {
+                    params.Add(cmd.Mid(8));
+                    cmd = cmd.Left(8);
+                }
+            }
+        }
         else if(!cmd.Find(L"arc"))
         {
             if(cmd.GetLength() > 3)
@@ -5128,6 +5254,98 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
 #endif
         }
+        else if(cmd == L"tear")
+        {
+#ifdef _VSMOD // patch m038. tear
+            /* \tear(amount[,seed]): paper tear along a jagged vertical seam,
+             * pieces separate amount output pixels (bare = 20, 0 closes the
+             * tear). \t-animatable. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_tearAmount = 20;
+                style.mod_tearSeed = 0;
+            }
+            else
+            {
+                const double amount = vsfm::WcsToD(params[0], NULL);
+                const double seed = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 0.0;
+                double na = CalcAnimation(amount, style.mod_tearAmount, fAnimate);
+                const double ns = CalcAnimation(seed, style.mod_tearSeed, fAnimate);
+                style.mod_tearAmount = na > 128 ? 128 : na < -128 ? -128 : na;
+                style.mod_tearSeed = ns;
+            }
+            if(sub)
+            {
+                sub->m_tearAmount = style.mod_tearAmount;
+                sub->m_tearSeed = style.mod_tearSeed;
+            }
+#endif
+        }
+        else if(cmd == L"dissolve")
+        {
+#ifdef _VSMOD // patch m038. dissolve
+            /* \dissolve(amount[,seed[,size]]): blocks vanish in noise order,
+             * amount percent gone (bare = 50, 0 = intact), size block edge in
+             * output pixels (default 4). \t-animatable. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_dissolveAmount = 50;
+                style.mod_dissolveSeed = 0;
+                style.mod_dissolveSize = 4;
+            }
+            else
+            {
+                const double amount = vsfm::WcsToD(params[0], NULL);
+                const double seed = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 0.0;
+                const double size = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 4.0;
+                double na = CalcAnimation(amount, style.mod_dissolveAmount, fAnimate);
+                const double ns = CalcAnimation(seed, style.mod_dissolveSeed, fAnimate);
+                const double nz = CalcAnimation(size, style.mod_dissolveSize, fAnimate);
+                style.mod_dissolveAmount = na;
+                style.mod_dissolveSeed = ns;
+                style.mod_dissolveSize = nz < 1 ? 1 : nz > 64 ? 64 : nz;
+            }
+            if(sub)
+            {
+                sub->m_dissolveAmount = style.mod_dissolveAmount;
+                sub->m_dissolveSeed = style.mod_dissolveSeed;
+                sub->m_dissolveSize = style.mod_dissolveSize;
+            }
+#endif
+        }
+        else if(cmd == L"assemble")
+        {
+#ifdef _VSMOD // patch m038. assemble
+            /* \assemble(amount[,seed[,size]]): grid shards scattered outward
+             * by noise, amount max displacement in output pixels (bare = 60,
+             * 0 = assembled). Animate amount down to zero for the gather.
+             * size shard edge in output pixels (default 16). \t-animatable. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_assembleAmount = 60;
+                style.mod_assembleSeed = 0;
+                style.mod_assembleSize = 16;
+            }
+            else
+            {
+                const double amount = vsfm::WcsToD(params[0], NULL);
+                const double seed = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 0.0;
+                const double size = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 16.0;
+                double na = CalcAnimation(amount, style.mod_assembleAmount, fAnimate);
+                const double ns = CalcAnimation(seed, style.mod_assembleSeed, fAnimate);
+                const double nz = CalcAnimation(size, style.mod_assembleSize, fAnimate);
+                style.mod_assembleAmount = na > 512 ? 512 : na;
+                style.mod_assembleSeed = ns;
+                style.mod_assembleSize = nz < 2 ? 2 : nz > 128 ? 128 : nz;
+            }
+            if(sub)
+            {
+                sub->m_assembleAmount = style.mod_assembleAmount;
+                sub->m_assembleSeed = style.mod_assembleSeed;
+                sub->m_assembleSize = style.mod_assembleSize;
+            }
+#endif
+        }
         else if(cmd == L"glitch")
         {
 #ifdef _VSMOD // patch m034. glitch interference
@@ -6329,7 +6547,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0)
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0)
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -7169,7 +7387,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -7291,8 +7509,68 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     accset = true;
                 }
             }
+            if(s->m_tearAmount != 0)
+            {
+                /* patch m038. tear replaces the main copy. */
+                CompositeTearCanvas(evtPixels, spd, localBBox, s->m_tearAmount,
+                                    0x5150u + (unsigned int)(s->m_tearSeed + 0.5));
+                const int margin = (int)(s->m_tearAmount < 0 ? -s->m_tearAmount : s->m_tearAmount) / 2 + 2;
+                CRect clipped(localBBox);
+                clipped.left -= margin; clipped.right += margin;
+                if(clipped.left < 0) clipped.left = 0;
+                if(clipped.right > spd.w) clipped.right = spd.w;
+                if(clipped.bottom > spd.h) clipped.bottom = spd.h;
+                if(!clipped.IsRectEmpty())
+                {
+                    acc = accset ? (acc | clipped) : clipped;
+                    accset = true;
+                }
+            }
+            if(s->m_dissolveAmount != 0)
+            {
+                /* patch m038. dissolve: amount 0..100 percent gone. positive
+                 * amounts dissolve out; negative values mean re-forming
+                 * (100+amount visible threshold inverted). */
+                double eff = s->m_dissolveAmount;
+                if(eff < 0) eff = -eff;
+                if(eff > 100) eff = 100;
+                CompositeDissolveCanvas(evtPixels, spd, localBBox, eff,
+                                        0x2509u + (unsigned int)(s->m_dissolveSeed + 0.5),
+                                        (int)(s->m_dissolveSize + 0.5));
+                CRect clipped(localBBox);
+                if(clipped.left < 0) clipped.left = 0;
+                if(clipped.top < 0) clipped.top = 0;
+                if(clipped.right > spd.w) clipped.right = spd.w;
+                if(clipped.bottom > spd.h) clipped.bottom = spd.h;
+                if(!clipped.IsRectEmpty())
+                {
+                    acc = accset ? (acc | clipped) : clipped;
+                    accset = true;
+                }
+            }
+            if(s->m_assembleAmount != 0)
+            {
+                /* patch m038. assemble: shards scattered by amount px. */
+                CompositeAssembleCanvas(evtPixels, spd, localBBox, s->m_assembleAmount,
+                                        0x4f2du + (unsigned int)(s->m_assembleSeed + 0.5),
+                                        (int)(s->m_assembleSize + 0.5));
+                const int margin = (int)(s->m_assembleAmount + 0.5) + 2;
+                CRect clipped(localBBox);
+                clipped.left -= margin; clipped.right += margin;
+                clipped.top -= margin; clipped.bottom += margin;
+                if(clipped.left < 0) clipped.left = 0;
+                if(clipped.top < 0) clipped.top = 0;
+                if(clipped.right > spd.w) clipped.right = spd.w;
+                if(clipped.bottom > spd.h) clipped.bottom = spd.h;
+                if(!clipped.IsRectEmpty())
+                {
+                    acc = accset ? (acc | clipped) : clipped;
+                    accset = true;
+                }
+            }
             /* the main copy is skipped when any canvas-replacing effect ran. */
-            if(s->m_glitchIntensity <= 0 && s->m_rippleAmp <= 0 && s->m_furAmount <= 0)
+            if(s->m_glitchIntensity <= 0 && s->m_rippleAmp <= 0 && s->m_furAmount <= 0
+               && s->m_tearAmount == 0 && s->m_dissolveAmount == 0 && s->m_assembleAmount == 0)
             {
                 CompositeEchoCanvas(evtPixels, spd, 0, 0, 256, localBBox);
                 CRect clipped(localBBox);

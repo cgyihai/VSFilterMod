@@ -289,6 +289,14 @@ count 上限 32。`\echo0` 关闭；`\t` 动画全部参数。事件级：
 空格计入字符数，`\N`/`\n` 不计。时序与参考渲染器精确一致。
 
 
+### `\tear([amount[,seed]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — 撕裂/消散/聚散
+
+`\tear` 将事件沿锯齿噪声竖缝分成两片，分离 amount 输出像素（裸标签 = 20，
+`\tear(0)` 闭合裂缝）。`\dissolve` 方块按噪声顺序消失 amount 百分比（裸标签 = 50，
+0 = 完整，size 块边长默认 4 像素）。`\assemble` 将事件碎成网格碎片按噪声向外
+散射至多 amount 输出像素（裸标签 = 60，0 = 完全聚拢，size 碎片边长默认 16）。
+amount 均支持 `\t` 动画——降至 0 为聚拢/闭合转场，升为撕裂/消散转场。
+
 ### `\ripple([amp[,freq[,speed]]])` / `\fur([amount[,speed]])` —— 位移效果
 
 `\ripple` 施加水平水波剪切：各行按 `amp*sin(2*pi*(y/freq + 相位))` 侧移，

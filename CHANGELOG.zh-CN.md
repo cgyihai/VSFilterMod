@@ -2,6 +2,19 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.30.0
+
+### 新特效标签
+
+- \tear([amount[,seed]]) -- 纸片撕裂：事件沿锯齿噪声竖缝分成两片，
+  分离 amount 输出像素（裸标签 = 20，`\tear(0)` 闭合裂缝）。分数偏移经
+  位移引擎重采样；缝隙为事件内蕴坐标，amount 支持 `\t` 动画。
+- \dissolve([amount[,seed[,size]]]) -- 块状消散：方块按噪声顺序消失，
+  amount 为消失百分比（裸标签 = 50，0 = 完整）。size 块边长输出像素（默认 4）。
+- \assemble([amount[,seed[,size]]]) -- 碎片聚散：事件碎成网格碎片，
+  按噪声向外散射至多 amount 输出像素（裸标签 = 60，0 = 完全聚拢，size 碎片
+  边长默认 16）。将 amount 动画降至 0 即为聚拢转场。
+
 ## 1.29.0
 
 ### 新特效标签

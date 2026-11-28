@@ -333,6 +333,18 @@ characters, `\N`/`\n` do not. Timing matches the reference
 renderer exactly.
 
 
+### `\tear([amount[,seed]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — tear/dissolve/assemble
+
+`\tear` splits the event along a jagged vertical noise seam into two
+pieces that separate by `amount` output pixels (bare tag = 20,
+`\tear(0)` closes the tear). `\dissolve` drops blocks in noise order as
+`amount` percent of them vanish (bare tag = 50, 0 = intact, `size` block
+edge default 4 px). `\assemble` shatters the event into a grid of shards
+scattered outward by noise up to `amount` output pixels (bare tag = 60,
+0 = fully assembled, `size` shard edge default 16). All amounts are
+`\t`-animatable — animate down to zero for assemble-in / tear-close
+transitions, up for tear-apart / dissolve-out.
+
 ### `\ripple([amp[,freq[,speed]]])` / `\fur([amount[,speed]])` — displacement effects
 
 `\ripple` applies a horizontal water shear: rows displace sideways by
