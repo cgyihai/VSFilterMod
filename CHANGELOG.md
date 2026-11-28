@@ -2,6 +2,17 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.24.0
+
+### New effect tags
+
+- \reflect([strength[,gap[,fade]]]) -- reflection: a vertically mirrored
+  copy of the event composited below its bounding box, fading linearly over
+  the fade length. strength is the opacity percent at the mirror line
+  (default 40, 0 disables), gap the pixel distance below the event
+  (default 2), fade the fade-out length in pixels (default 0 = auto, the
+  event height). Animatable with \t.
+
 ## 1.23.0
 
 ### New effect tags

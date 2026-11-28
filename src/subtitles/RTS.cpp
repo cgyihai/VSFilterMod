@@ -158,6 +158,52 @@ static void CompositeEchoCanvas(const std::vector<unsigned int>& scratch, SubPic
     }
 }
 
+/* \reflect: composite a vertically mirrored copy of the event canvas below
+ * the bbox. The mirror surface sits at row bbox.bottom+gap; source row sy
+ * lands at 2*M-1-sy. Alpha is scaled by strength (percent at the mirror
+ * line) and a linear fade over fadeLen pixels. Same premultiplied-over
+ * integer math as the echo composite. */
+static void CompositeReflectCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
+                                   const CRect& bbox, int strength256, int gap, int fadeLen)
+{
+    if(bbox.IsRectEmpty() || strength256 <= 0 || fadeLen <= 0) return;
+    const int M = (int)bbox.bottom + gap;
+    const int left = (std::max)(0, (int)bbox.left);
+    const int right = (std::min)((int)spd.w, (int)bbox.right);
+    for(int sy = (int)bbox.top; sy < (int)bbox.bottom; sy++)
+    {
+        const int my = 2 * M - 1 - sy;
+        if(my < 0 || my >= spd.h) continue;
+        const int d = my - M;
+        if(d >= fadeLen) continue;
+        const int scale256 = strength256 * (fadeLen - d) / fadeLen;
+        if(scale256 <= 0) continue;
+        const unsigned int* srow = &scratch[(size_t)sy * spd.w];
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + my * spd.pitch);
+        for(int x = left; x < right; x++)
+        {
+            const unsigned int spx = srow[x];
+            const unsigned int opacity = 0xff - (spx >> 24);
+            if(!opacity) continue;
+            const unsigned int sopacity = (opacity * scale256 + 128) >> 8;
+            if(!sopacity) continue;
+            const unsigned int sb = ((spx & 0xff) * scale256 + 128) >> 8;
+            const unsigned int sg = (((spx >> 8) & 0xff) * scale256 + 128) >> 8;
+            const unsigned int sr = (((spx >> 16) & 0xff) * scale256 + 128) >> 8;
+            const unsigned int inv = 255 - sopacity;
+            const unsigned int dpx = drow[x];
+            unsigned int db = sb + ((dpx & 0xff) * inv + 127) / 255;
+            unsigned int dg = sg + (((dpx >> 8) & 0xff) * inv + 127) / 255;
+            unsigned int dr = sr + (((dpx >> 16) & 0xff) * inv + 127) / 255;
+            unsigned int da = ((dpx >> 24) * inv + 127) / 255;
+            if(db > 255) db = 255;
+            if(dg > 255) dg = 255;
+            if(dr > 255) dr = 255;
+            drow[x] = db | (dg << 8) | (dr << 16) | (da << 24);
+        }
+    }
+}
+
 static void CompositeMattedCanvas(const std::vector<unsigned int>& scratch, const std::vector<BYTE>& coverage,
                                   SubPicDesc& spd, const CRect& bbox)
 {
@@ -2355,6 +2401,9 @@ CSubtitle::CSubtitle()
     m_echoDx = 2;
     m_echoDy = 0;
     m_echoFalloff = 0.5;
+    m_reflectStrength = 0;
+    m_reflectGap = 2;
+    m_reflectFade = 0;
     m_matteMode = 0;
     m_matteOffset = 1;
 #endif
@@ -3480,6 +3529,8 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         else if(!cmd.Find(L"rnd"))
             params.Add(cmd.Mid(3)), cmd = cmd.Left(3);
 #endif
+        else if(!cmd.Find(L"reflect"))
+            ;
         else if(!cmd.Find(L"r"))
             params.Add(cmd.Mid(1)), cmd = cmd.Left(1);
 #ifdef _VSMOD // patch m023. per-layer blur: must precede the shad prefix branch
@@ -4450,6 +4501,61 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
          * dx/dy are per-copy offsets in output pixels, falloff the per-step
          * alpha multiplier (default 0.5). \echo0 disables. Event-level: the
          * parameters of the last override block win for the whole line. */
+        else if(cmd == L"reflect")
+        {
+#ifdef _VSMOD // patch m032. reflection
+            /* \reflect([strength[,gap[,fade]]]): mirror copy of the event below
+             * its bounding box. strength is the opacity percent at the mirror
+             * line (default 40, 0 disables), gap the pixel distance between
+             * the event bottom and the reflection start (default 2), fade the
+             * length in pixels over which the reflection fades out
+             * (default 0 = auto, the event height). Event-level. */
+            if(params.GetCount() == 0)
+            {
+                /* bare tag: defaults, mirroring the \crt convention. */
+                style.mod_reflectStrength = 40;
+                style.mod_reflectGap = 2;
+                style.mod_reflectFade = 0;
+                if(sub)
+                {
+                    sub->m_reflectStrength = 40;
+                    sub->m_reflectGap = 2;
+                    sub->m_reflectFade = 0;
+                }
+            }
+            else if(params.GetCount() > 0)
+            {
+                const double strength = vsfm::WcsToD(params[0], NULL);
+                const double gap = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 2.0;
+                const double fade = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 0.0;
+                double ns = CalcAnimation(strength, style.mod_reflectStrength, fAnimate);
+                const double ng = CalcAnimation(gap, style.mod_reflectGap, fAnimate);
+                const double nf = CalcAnimation(fade, style.mod_reflectFade, fAnimate);
+                ns = !(ns > 0) ? 0 : ns > 100 ? 100 : ns;
+                style.mod_reflectStrength = ns;
+                style.mod_reflectGap = ng > 4096 ? 4096 : ng < 0 ? 0 : ng;
+                style.mod_reflectFade = nf > 16384 ? 16384 : nf < 0 ? 0 : nf;
+                if(sub)
+                {
+                    sub->m_reflectStrength = style.mod_reflectStrength;
+                    sub->m_reflectGap = style.mod_reflectGap;
+                    sub->m_reflectFade = style.mod_reflectFade;
+                }
+            }
+            else
+            {
+                style.mod_reflectStrength = org.mod_reflectStrength;
+                style.mod_reflectGap = org.mod_reflectGap;
+                style.mod_reflectFade = org.mod_reflectFade;
+                if(sub)
+                {
+                    sub->m_reflectStrength = org.mod_reflectStrength;
+                    sub->m_reflectGap = org.mod_reflectGap;
+                    sub->m_reflectFade = org.mod_reflectFade;
+                }
+            }
+#endif
+        }
         else if(cmd == L"echo")
         {
             if(params.GetCount() > 0)
@@ -5552,7 +5658,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0)
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0)
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -6392,7 +6498,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if(s->m_echoCount > 0 && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -6402,7 +6508,29 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                 powers[k] = powers[k - 1] * s->m_echoFalloff;
             CRect acc(0, 0, 0, 0);
             bool accset = false;
-            for(int ei = s->m_echoCount; ei >= 0; ei--)
+            if(s->m_reflectStrength > 0)
+            {
+                /* patch m032. reflection composites behind the main copy. */
+                const int bh = (int)(localBBox.bottom - localBBox.top);
+                int fadeLen = (int)(s->m_reflectFade + 0.5);
+                if(fadeLen <= 0) fadeLen = bh > 0 ? bh : 1;
+                const int strength256 = (int)(s->m_reflectStrength * 256.0 / 100.0 + 0.5);
+                const int gap = (int)(s->m_reflectGap + 0.5);
+                CompositeReflectCanvas(evtPixels, spd, localBBox, strength256, gap, fadeLen);
+                CRect rrect(localBBox);
+                const int M2 = (int)localBBox.bottom + gap;
+                rrect.top = M2;
+                rrect.bottom = M2 + fadeLen + 1;
+                if(rrect.left < 0) rrect.left = 0;
+                if(rrect.right > spd.w) rrect.right = spd.w;
+                if(rrect.bottom > spd.h) rrect.bottom = spd.h;
+                if(!rrect.IsRectEmpty())
+                {
+                    acc = rrect;
+                    accset = true;
+                }
+            }
+            for(int ei = s->m_echoCount; ei >= 1; ei--)
             {
                 const int scale256 = ei == 0 ? 256 : (int)(powers[ei] * 256.0 + 0.5);
                 const int cdx = (int)(s->m_echoDx * ei + (s->m_echoDx * ei >= 0 ? 0.5 : -0.5));
@@ -6422,6 +6550,19 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                         acc = accset ? (acc | clipped) : clipped;
                         accset = true;
                     }
+                }
+            }
+            CompositeEchoCanvas(evtPixels, spd, 0, 0, 256, localBBox);
+            {
+                CRect clipped(localBBox);
+                if(clipped.left < 0) clipped.left = 0;
+                if(clipped.top < 0) clipped.top = 0;
+                if(clipped.right > spd.w) clipped.right = spd.w;
+                if(clipped.bottom > spd.h) clipped.bottom = spd.h;
+                if(!clipped.IsRectEmpty())
+                {
+                    acc = accset ? (acc | clipped) : clipped;
+                    accset = true;
                 }
             }
             if(accset) bbox2 |= acc;

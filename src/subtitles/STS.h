@@ -317,6 +317,12 @@ public:
     double mod_echoDx;
     double mod_echoDy;
     double mod_echoFalloff;
+    // patch m032. reflection below the event: strength percent at the mirror
+    // line, gap in pixels below the event bbox, fade length in pixels
+    // (0 = auto, the bbox height).
+    double mod_reflectStrength;
+    double mod_reflectGap;
+    double mod_reflectFade;
     // patch m024. true perspective: camera distance in output pixels
     // for the frx/fry projection; 0 keeps the legacy weak projection.
     double mod_perspDist;

@@ -400,6 +400,19 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 - Windows 移植方法：函数级预改文本两树完全一致处整体替换（git HEAD 快照校验锚定），
   wcstol 适配 vsfm::WcsToL。
 
+## patch m032: 倒影（v1.24.0 / Windows v2.25.0.0，已完成）
+
+- `\reflect([strength[,gap[,fade]]])`：事件垂直镜像合成于包围盒下方，
+  镜面在 bbox.bottom+gap，源行 sy→镜像行 2M-1-sy，逐行强度衰减+线性渐隐。
+- echo 基建直接复用：tspd 重定向捕获 + 预乘 over 整数合成数学不变。
+  echo 合成循环重构为 ei=count..1 + 统一主副本收尾——echo 单独使用位精确不变。
+- **裸标签语义教训**：echo 的"无参=重置 org"模式不适合 reflect——裸 reflect
+  落入重置分支导致完全失效。事件级效果标签必须显式设计裸标签语义
+  （reflect/crt 裸标签=默认值；echo 裸标签无意义因为 count 必填）。
+- `\r` 前缀冲突再实例：reflect 以 r 开头需前缀保护（继 rgb/rgrad 之后）。
+- tests/reflect.py 断言镜像带宽/强度缩放/单调渐隐/关闭穿透，相位无关。
+
+
 ## patch m031: CRT 电子屏（v1.23.0 / Windows v2.24.0.0，已完成）
 
 - `\crt([mask[,scanline]])`：垂直荫罩三元组（x%%3 轮换保持蓝/绿/红）

@@ -241,6 +241,7 @@ public:
      * events on layer (matte layer + m_matteOffset). */
     int m_echoCount;
     double m_echoDx, m_echoDy, m_echoFalloff;
+    double m_reflectStrength, m_reflectGap, m_reflectFade;
     int m_matteMode;
     int m_matteOffset;
 #endif

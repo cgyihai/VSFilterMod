@@ -333,6 +333,15 @@ characters, `\N`/`\n` do not. Timing matches the reference
 renderer exactly.
 
 
+### `\reflect([strength[,gap[,fade]]])` — reflection
+
+Vertically mirrored copy of the event composited below its bounding box.
+`strength` is the opacity percent at the mirror line (default 40;
+`\reflect(0)` disables), `gap` the pixel distance below the event
+(default 2), `fade` the length in pixels over which the reflection fades
+out (default 0 = auto, the event height). Animatable with `\t`.
+
+
 ### `\crt([mask[,scanline]])` — CRT screen emulation
 
 Vertical aperture-grille triplet: column x%%3 keeps its matching channel
