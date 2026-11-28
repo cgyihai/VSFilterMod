@@ -316,6 +316,9 @@ public:
     double mod_bevelStrength;
     int         mod_pathEnabled;
     CStringW    mod_pathStr;
+    double      mod_cylRadius;
+    double      mod_cylAngle;
+    double      mod_cylSpeed;
     double mod_arcRadius;
     double mod_arcAngle;
     double mod_waveAmp;

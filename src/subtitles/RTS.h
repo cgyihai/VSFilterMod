@@ -74,6 +74,7 @@ public:
     bool m_arcApplied;
     bool m_waveApplied;
     bool m_pathApplied;
+    bool m_cylApplied;
 #endif
 
     int m_ktype, m_kstart, m_kend;

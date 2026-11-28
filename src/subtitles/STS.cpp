@@ -3336,6 +3336,9 @@ void STSStyle::SetDefault()
     // patch m017. arc text
     mod_pathEnabled = 0;
     mod_pathStr.Empty();
+    mod_cylRadius = 0;
+    mod_cylAngle = 0;
+    mod_cylSpeed = 0;
     mod_arcRadius = 0;
     mod_arcAngle = 0;
     mod_waveAmp = 0;
@@ -3415,6 +3418,9 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_bevelStrength == s.mod_bevelStrength
            && mod_pathEnabled == s.mod_pathEnabled
            && mod_pathStr == s.mod_pathStr
+           && mod_cylRadius == s.mod_cylRadius
+           && mod_cylAngle == s.mod_cylAngle
+           && mod_cylSpeed == s.mod_cylSpeed
            && mod_arcRadius == s.mod_arcRadius
            && mod_arcAngle == s.mod_arcAngle
            && mod_waveAmp == s.mod_waveAmp
@@ -3519,6 +3525,9 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_bevelStrength = s.mod_bevelStrength;
     mod_pathEnabled = s.mod_pathEnabled;
     mod_pathStr = s.mod_pathStr;
+    mod_cylRadius = s.mod_cylRadius;
+    mod_cylAngle = s.mod_cylAngle;
+    mod_cylSpeed = s.mod_cylSpeed;
     mod_arcRadius = s.mod_arcRadius;
     mod_arcAngle = s.mod_arcAngle;
     mod_waveAmp = s.mod_waveAmp;

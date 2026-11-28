@@ -333,6 +333,18 @@ characters, `\N`/`\n` do not. Timing matches the reference
 renderer exactly.
 
 
+### `\cyl(radius[,angle[,speed]])` — cylinder text
+
+Wraps the line baseline onto a vertical-axis cylinder of `radius` output
+pixels. Each glyph rides the cylinder surface by its advance position and
+rotates about its own vertical axis, so orientation and perspective
+foreshortening match the curved surface. `angle` is the initial roll in
+degrees, `speed` rolls continuously in degrees per second (0 = static) —
+constant-speed rolling needs no per-frame event splitting, and manual
+tracking only needs one angle value per frame. Combine with `\persp` for
+camera depth. `\cyl(0)` disables; all parameters are `\t`-animatable.
+
+
 ### `\path(drawing)` — curved baseline text
 
 Lays the line baseline along an arbitrary ASS vector drawing path. Supported

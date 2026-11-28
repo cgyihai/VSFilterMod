@@ -487,6 +487,11 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "路径文字，沿 ASS 矢量绘图路径排布（m/l/b 命令，输出像素坐标），空参数关闭"
     },
     {
+      "name": "cyl",
+      "signature": "\\cyl(radius[,angle[,speed]])",
+      "help": "圆柱曲面文字，半径输出像素/起始角度/转速度每秒，0关闭"
+    },
+    {
       "name": "kk",
       "signature": "\\kk(charcount[,d1[,d2...]])",
       "help": "打字机逐字显现；延迟单位厘秒累积，空缺默认100"

@@ -2,6 +2,19 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.28.0
+
+### New effect tags
+
+- \cyl(radius[,angle[,speed]]) -- cylinder text: wraps the line baseline onto a
+  vertical-axis cylinder of the given radius in output pixels. Each glyph
+  rides the cylinder by its advance position, rotated about its own vertical
+  axis so the orientation and foreshortening match the curved surface.
+  `angle` sets the initial roll in degrees and `speed` rolls the cylinder
+  continuously in degrees per second (0 = static), soconstant-speed rolling needs no
+  per-frame splitting. Combine with \persp for camera depth.
+  `\cyl(0)` disables; all three parameters are \t-animatable.
+
 ## 1.27.0
 
 ### New effect tags

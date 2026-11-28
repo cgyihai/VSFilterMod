@@ -1,5 +1,5 @@
 project('vsfiltermod', 'c', 'cpp',
-    version : '1.27.0',
+    version : '1.28.0',
     license : 'GPL-2.0-or-later',
     meson_version : '>=0.59.0',
     default_options : [
@@ -491,6 +491,12 @@ if get_option('tests')
                  args : [files('tests/pathtext.py'),
                          vsfmrender.full_path(),
                          meson.current_build_dir() / 'pathtext-test'],
+                 depends : [vsfmrender],
+                 timeout : 120)
+            test('cyl', py,
+                 args : [files('tests/cyl.py'),
+                         vsfmrender.full_path(),
+                         meson.current_build_dir() / 'cyl-test'],
                  depends : [vsfmrender],
                  timeout : 120)
             test('hueposterize', py,
