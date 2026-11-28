@@ -159,57 +159,6 @@ static void CompositeEchoCanvas(const std::vector<unsigned int>& scratch, SubPic
     }
 }
 
-/* \glitch: composite the event canvas with per-band horizontal slice
- * displacement and line dropout. Rows are grouped in 2-pixel bands; a band
- * is displaced when its noise passes the intensity-scaled threshold, by a
- * second noise channel scaled to +/-maxdx, and dropped out entirely when a
- * third channel falls below the dropout threshold. Same premultiplied-over
- * integer math as the echo composite. seed is time-quantised by the caller. */
-static void CompositeGlitchCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
-                                  const CRect& bbox, int intensity, unsigned int seed)
-{
-    if(bbox.IsRectEmpty() || intensity <= 0) return;
-    const int maxdx = intensity * 40 / 100 > 0 ? intensity * 40 / 100 : 1;
-    const int dthresh = 256 - intensity * 153 / 100;
-    const int othresh = intensity * 30 / 100;
-    const int top = (std::max)(0, (int)bbox.top);
-    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom);
-    for(int y = top; y < bottom; y++)
-    {
-        const int band = y >> 1;
-        if(vn_pixel(band, 7, seed) < othresh) continue; /* dropout line */
-        int dx = 0;
-        if(vn_pixel(band, 0, seed) >= dthresh)
-        {
-            const int n2 = vn_pixel(band, 1, seed);
-            dx = (n2 - 128) * maxdx / 128;
-        }
-        const unsigned int* srow = &scratch[(size_t)y * spd.w];
-        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
-        for(int sx = (int)bbox.left; sx < (int)bbox.right; sx++)
-        {
-            const unsigned int spx = srow[sx];
-            const unsigned int opacity = 0xff - (spx >> 24);
-            if(!opacity) continue;
-            const int dxx = sx + dx;
-            if(dxx < 0 || dxx >= spd.w) continue;
-            const unsigned int sb = spx & 0xff;
-            const unsigned int sg = (spx >> 8) & 0xff;
-            const unsigned int sr = (spx >> 16) & 0xff;
-            const unsigned int inv = 255 - opacity;
-            const unsigned int dpx = drow[dxx];
-            unsigned int db = sb + ((dpx & 0xff) * inv + 127) / 255;
-            unsigned int dg = sg + (((dpx >> 8) & 0xff) * inv + 127) / 255;
-            unsigned int dr = sr + (((dpx >> 16) & 0xff) * inv + 127) / 255;
-            unsigned int da = ((dpx >> 24) * inv + 127) / 255;
-            if(db > 255) db = 255;
-            if(dg > 255) dg = 255;
-            if(dr > 255) dr = 255;
-            drow[dxx] = db | (dg << 8) | (dr << 16) | (da << 24);
-        }
-    }
-}
-
 /* patch m037. displacement engine: backward-gather bilinear resampling of
  * the event canvas, composited over the frame with the same integer
  * premultiplied-over math as echo. du/dv are Q8 fixed-point displacements
@@ -288,7 +237,7 @@ static void CompositeRippleCanvas(const std::vector<unsigned int>& scratch, SubP
         const double yrel = (double)(y - bbox.top);
         const double theta = 2.0 * 3.14159265358979323846 * (yrel / freq + phaseWaves);
         const double du = amp * vsfm::DetSin(theta);
-        const int duq8 = (int)floor(du * 256.0 + (du >= 0 ? 0.5 : -0.5));
+        const int duq8 = (int)floor(du * 256.0 + 0.5);
         unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
         for(int x = left; x < right; x++)
         {
@@ -322,12 +271,90 @@ static void CompositeFurCanvas(const std::vector<unsigned int>& scratch, SubPicD
             const unsigned int dorig = scratch[(size_t)y * spd.w + x];
             const unsigned int solidity = 0xff - (dorig >> 24); /* 255 solid interior */
             const unsigned int scale255 = 255 - solidity;
+            if(scale255 == 0)
+            {
+                /* fully solid interior: zero displacement, exact identity. */
+                OverPixel(drow, x, dorig);
+                continue;
+            }
             const int nx = vn_value(x, y, 1, seed);
             const int ny = vn_value(x, y, 1, seed + 0x9e37u);
             const int duq8 = (int)((nx - 128) * amountQ8 / 128 * (int)scale255 / 255);
             const int dvq8 = (int)((ny - 128) * amountQ8 / 128 * (int)scale255 / 255);
-            const unsigned int spx = GatherBilinear(scratch, spd.w, spd.h,
-                                                    (x << 8) + duq8, (y << 8) + dvq8);
+            const unsigned int spx = (duq8 == 0 && dvq8 == 0) ? dorig
+                : GatherBilinear(scratch, spd.w, spd.h, (x << 8) + duq8, (y << 8) + dvq8);
+            OverPixel(drow, x, spx);
+        }
+    }
+}
+
+/* \glitch: composite the event canvas with per-band horizontal slice
+ * displacement, chromatic aberration and line dropout. Rows are grouped in
+ * 2-pixel bands; a band is displaced when its noise passes the
+ * intensity-scaled threshold, by a second noise channel scaled to
+ * +/-maxdx, and dropped out entirely when a third channel falls below the
+ * dropout threshold. Displaced bands split channels horizontally — red
+ * leads the displacement direction, blue lags — the signature chromatic
+ * aberration of modern glitch aesthetics. Backward-gather resampling
+ * through the m037 displacement engine, so unshifted positions fall back
+ * to the undisturbed source with no holes. seed is time-quantised by the
+ * caller. */
+static void CompositeGlitchCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
+                                  const CRect& bbox, int intensity, unsigned int seed)
+{
+    if(bbox.IsRectEmpty() || intensity <= 0) return;
+    const int maxdx = intensity * 40 / 100 > 0 ? intensity * 40 / 100 : 1;
+    const int dthresh = 256 - intensity * 153 / 100;
+    const int othresh = intensity * 30 / 100;
+    /* chromatic aberration spread in Q8: scales with intensity, capped so
+     * the fringes stay crisp rather than smearing into blur. */
+    const int caq8 = intensity * 256 / 100 + 128; /* ~1-2 px at high intensity */
+    const int margin = maxdx + 4;
+    const int left = (std::max)(0, (int)bbox.left - margin);
+    const int right = (std::min)((int)spd.w, (int)bbox.right + margin);
+    const int top = (std::max)(0, (int)bbox.top);
+    const int bottom = (std::min)((int)spd.h, (int)bbox.bottom);
+    for(int y = top; y < bottom; y++)
+    {
+        const int band = y >> 1;
+        if(vn_pixel(band, 7, seed) < othresh) continue; /* dropout line */
+        int dxq8 = 0;
+        if(vn_pixel(band, 0, seed) >= dthresh)
+        {
+            const int n2 = vn_pixel(band, 1, seed);
+            dxq8 = ((n2 - 128) * maxdx / 128) << 8;
+        }
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        const int yq8 = y << 8;
+        if(dxq8 == 0)
+        {
+            /* undisplaced band: exact copy, no resampling cost. */
+            for(int x = left; x < right; x++)
+                OverPixel(drow, x, scratch[(size_t)y * spd.w + x]);
+            continue;
+        }
+        const int sign = dxq8 >= 0 ? 1 : -1;
+        const int cr_caq8 = caq8 * sign;
+        for(int x = left; x < right; x++)
+        {
+            /* backward gather: the band content shifted by dxq8 lands here,
+             * so sample the source at x+dx. chromatic split: red samples
+             * slightly ahead of the shift, blue slightly behind. */
+            const int base = (x << 8) + dxq8;
+            const unsigned int spxG = GatherBilinear(scratch, spd.w, spd.h, base, yq8);
+            const unsigned int spxR = GatherBilinear(scratch, spd.w, spd.h, base + cr_caq8, yq8);
+            const unsigned int spxB = GatherBilinear(scratch, spd.w, spd.h, base - cr_caq8, yq8);
+            /* merge: alpha/green from the centre sample, red/blue fringes
+             * from the split samples. alpha uses the max so fringes do not
+             * clip the silhouette. */
+            unsigned int aG = spxG >> 24, aR = spxR >> 24, aB = spxB >> 24;
+            unsigned int am = aG;
+            if(aR < am) am = aR; /* inverted: smaller byte = more opaque */
+            if(aB < am) am = aB;
+            const unsigned int spx = (am << 24)
+                | ((spxR & 0x00ff0000u))
+                | (spxG & 0x0000ff00u)
+                | (spxB & 0x000000ffu);
             OverPixel(drow, x, spx);
         }
     }
@@ -364,14 +391,16 @@ static void CompositeMeshCanvas(const std::vector<unsigned int>& scratch, SubPic
         {
             const double dx = x - cxp;
             const double dy = y - cyp;
-            const double r = sqrt(dx * dx + dy * dy);
-            if(r >= radius)
+            const double r2 = dx * dx + dy * dy;
+            if(r2 >= radius * radius)
             {
                 /* outside the lens the event passes through unchanged. */
-                OverPixel(drow, x, scratch[(size_t)y * spd.w + x]);
+                const unsigned int dorig = scratch[(size_t)y * spd.w + x];
+                if((dorig >> 24) != 0xff)
+                    OverPixel(drow, x, dorig);
                 continue;
             }
-            if(r < 0.5) continue;
+            const double r = sqrt(r2);
             /* smoothstep profile t = r/radius, k = amount scaled 0..1:
              * the source sample radius is r*(1 - k*(1-t)^2): positive k
              * pulls samples inward towards the centre so dst sees the
@@ -417,7 +446,7 @@ static void CompositeTearCanvas(const std::vector<unsigned int>& scratch, SubPic
     for(int y = top; y < bottom; y++)
     {
         /* seam in source space: center + value noise in +/- noiseW */
-        const int nv = vn_value(cx / 4, y, 2, seed) - 128;
+        const int nv = vn_value(cx / 4, y, 5, seed) - 128;
         const int seam = cx + nv * noiseW / 128;
         unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
         for(int x = left; x < right; x++)
@@ -444,17 +473,41 @@ static void CompositeDissolveCanvas(const std::vector<unsigned int>& scratch, Su
     const int left = (std::max)(0, (int)bbox.left);
     const int right = (std::min)((int)spd.w, (int)bbox.right);
     const int athresh = (int)(amount * 255.0 / 100.0 + 0.5);
+    /* soft edge: blocks within +/-band of the threshold erode partially
+     * instead of popping binary — the modern organic dissolve look. */
+    const int band = 24;
+    int cachedBx = -1, cachedBy = -1, cachedNoise = 0;
     for(int y = top; y < bottom; y++)
     {
         unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        const int by = (y - (int)bbox.top) / bsize;
         for(int x = left; x < right; x++)
         {
             /* block coordinates in bbox-relative space so the field is
-             * event-intrinsic */
+             * event-intrinsic. noise is block-constant: cache across the
+             * scanline run instead of rehashing per pixel. */
             const int bx = (x - (int)bbox.left) / bsize;
-            const int by = (y - (int)bbox.top) / bsize;
-            if(vn_pixel(bx, by, seed) < athresh) continue;
-            const unsigned int spx = scratch[(size_t)y * spd.w + x];
+            if(bx != cachedBx || by != cachedBy)
+            {
+                cachedNoise = vn_pixel(bx, by, seed);
+                cachedBx = bx;
+                cachedBy = by;
+            }
+            const int delta = cachedNoise - athresh;
+            if(delta < -band) continue;
+            unsigned int spx = scratch[(size_t)y * spd.w + x];
+            if(delta < band)
+            {
+                /* transition zone: scale opacity linearly across the band. */
+                const int keep = (delta + band) * 255 / (2 * band);
+                const unsigned int opacity = 0xff - (spx >> 24);
+                const unsigned int so = opacity * keep / 255;
+                spx = (spx & 0x00ffffffu) | ((0xff - so) << 24);
+                const unsigned int sb = (spx & 0xff) * keep / 255;
+                const unsigned int sg = ((spx >> 8) & 0xff) * keep / 255;
+                const unsigned int sr = ((spx >> 16) & 0xff) * keep / 255;
+                spx = (spx & 0xff000000u) | (sr << 16) | (sg << 8) | sb;
+            }
             OverPixel(drow, x, spx);
         }
     }
@@ -475,22 +528,31 @@ static void CompositeAssembleCanvas(const std::vector<unsigned int>& scratch, Su
     const int top = (std::max)(0, (int)bbox.top - margin);
     const int bottom = (std::min)((int)spd.h, (int)bbox.bottom + margin);
     const int amountQ8 = (int)floor(amount * 256.0 + 0.5);
+    /* block-constant direction/magnitude cached across the scanline run —
+     * the hashes were the dominant cost at 3x per pixel. */
+    int cachedBx = -0x7fffffff, cachedBy = -0x7fffffff;
+    int cachedDu = 0, cachedDv = 0;
     for(int y = top; y < bottom; y++)
     {
         unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        const int by = (y - (int)bbox.top) / bsize;
         for(int x = left; x < right; x++)
         {
             const int bx = (x - (int)bbox.left) / bsize;
-            const int by = (y - (int)bbox.top) / bsize;
-            /* direction: full-circle unit-ish vector from noise angle.
-             * use two channels as dx/dy in [-1,1], no trig needed. */
-            const int dxn = vn_pixel(bx * 3 + 11, by * 3 + 7, seed) - 128;
-            const int dyn = vn_pixel(bx * 3 + 5, by * 3 + 13, seed + 0x77u) - 128;
-            const int mag = vn_pixel(bx, by, seed + 0x3121u); /* 0..255 */
-            const int duq8 = dxn * mag * amountQ8 / (128 * 255);
-            const int dvq8 = dyn * mag * amountQ8 / (128 * 255);
+            if(bx != cachedBx || by != cachedBy)
+            {
+                /* direction: full-circle unit-ish vector from noise angle.
+                 * use two channels as dx/dy in [-1,1], no trig needed. */
+                const int dxn = vn_pixel(bx * 3 + 11, by * 3 + 7, seed) - 128;
+                const int dyn = vn_pixel(bx * 3 + 5, by * 3 + 13, seed + 0x77u) - 128;
+                const int mag = vn_pixel(bx, by, seed + 0x3121u); /* 0..255 */
+                cachedDu = dxn * mag * amountQ8 / (128 * 255);
+                cachedDv = dyn * mag * amountQ8 / (128 * 255);
+                cachedBx = bx;
+                cachedBy = by;
+            }
             const unsigned int spx = GatherBilinear(scratch, spd.w, spd.h,
-                                                    (x << 8) + duq8, (y << 8) + dvq8);
+                                                    (x << 8) + cachedDu, (y << 8) + cachedDv);
             OverPixel(drow, x, spx);
         }
     }
@@ -7630,8 +7692,11 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                 /* patch m038. dissolve: amount 0..100 percent gone. positive
                  * amounts dissolve out; negative values mean re-forming
                  * (100+amount visible threshold inverted). */
+                /* negative amounts clamp to zero (intact) — mirroring them
+                 * to positive would duplicate the positive range for no
+                 * semantic gain. */
                 double eff = s->m_dissolveAmount;
-                if(eff < 0) eff = -eff;
+                if(eff < 0) eff = 0;
                 if(eff > 100) eff = 100;
                 CompositeDissolveCanvas(evtPixels, spd, localBBox, eff,
                                         0x2509u + (unsigned int)(s->m_dissolveSeed + 0.5),

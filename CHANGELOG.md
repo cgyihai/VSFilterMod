@@ -2,6 +2,23 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.32.0
+
+### Effect quality and performance audit
+
+- \glitch rewritten as backward-gather resampling with chromatic
+  aberration: displaced bands split channels horizontally (red leads,
+  blue lags) — the signature modern glitch look; forward-scatter hole
+  artifacts eliminated.
+- \dissolve gains a soft edge transition band: blocks near the
+  threshold erode partially instead of popping binary.
+- \tear seams use longer noise coherence for natural paper fibres.
+- Fixed: \ripple negative-amplitude rounding bias, \mesh centre
+  pinhole, \dissolve negative-amount semantics.
+- Performance: block-constant noise caching in \assemble/\dissolve
+  (up to 256x fewer hashes per pixel), zero-displacement shortcut in \fur,
+  squared-radius early-out in \mesh, transparent passthrough skipping.
+
 ## 1.31.0
 
 ### New effect tags
