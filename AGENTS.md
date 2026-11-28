@@ -399,3 +399,43 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
   判别）、xoffset。对照探针 %TEMP%\vsfm_probe567_compare.py 双侧跑。
 - Windows 移植方法：函数级预改文本两树完全一致处整体替换（git HEAD 快照校验锚定），
   wcstol 适配 vsfm::WcsToL。
+
+## patch m030: 色相旋转与色阶断裂（v1.22.0 / Windows v2.23.0.0，已完成）
+
+- `\hue(deg)` 绕亮度轴色相旋转、`\posterize(levels)` 色阶量化。
+  单点挂钩：所有像素统一经过 getmixcolor（无快速路径例外——见下），
+  包装器 getmixcolor/getmixcolorRaw 结构上无侵入。
+- **帧格式整数序是 0xAARRGGBB**：bits16-23=R、bits0-7=B。矩阵行必须按
+  真通道提取（cr=(c>>16)&0xff），不能按字节位置序。纹理分支
+  channels[0]<<16 是对的；colors[] 存储是 COLORREF 反转序。
+- **纯色快速路径陷阱**：Rasterizer L1457 区域 mode==0 走 Draw_noAlpha 系
+  完全绕过 getmixcolor——hue/posterize 激活时必须在条件里强制走慢速路径。
+- **mode==0 回退是双重潜伏 bug**（从未被执行）：(1) `alphas[i]<<24` 直接
+  放原始 ASS alpha（0=不透明）→ pixmix 读成全透明；(2) `colors[i]` 是
+  反转字节序未翻转回来 → R/B 颠倒。修复：仿渐变路径 alpha 编码
+  `((0xff-al)*(0xff-fadalpha)&0xff00)<<16` + 字节交换。
+- pixmix alpha 语义：`a = coverage(6bit) * byte3 >> 6`，byte3 越大越不透明；
+  渐变路径 opaque 编码为 0xFE。
+- 矩阵解析期用 DetCos/DetSin 预计算为 Q12 定点（跨平台位精确），
+  存 mod_grad.hueM[9]；亮度保持矩阵 hue120 红→绿是近似暗绿 (0,112,0)
+  属正确行为（亮度守恒不可能纯绿）。
+- 测试 tests/hueposterize.py：旋转方向/恒等性 + 灰阶量化确定性断言。
+  教训：python % 格式化 tuple 需加尾逗号；BDN 输出按事件裁剪不能跨事件扫像素。
+- 调试方法论：stderr fprintf 在解析/渲染两侧同插是分流关键；
+  注意调试条件本身别被反转 alpha 语义过滤（byte3=0 是不透明！）。
+
+## 特效开发总路线图（用户确认的优先级，从易到难）
+
+按批次实施，每批独立发版（跨树+Windows 同步、对照验证、四语文档、回归测试）：
+
+1. 批次一·低成本色彩快赢：`\hue(deg)` 色相旋转、`\posterize(levels)` 色阶断裂（纯整数逐像素数学）
+2. 批次二·CRT 与倒影：`\crt(mask[,scanline[,flicker]])` 荫罩扫描线、`\reflect` 倒影（画布行翻转+alpha 渐隐，echo 近亲）
+3. 批次三·噪声基建：整数哈希确定性噪声库 + `\grain` 表面颗粒 + `\erode` 虫咬挖空（噪声阈值侵蚀 alpha；噪声必须整数哈希保跨平台位精确）
+4. 批次四·故障干扰：`\glitch(intensity[,speed])` 切片错位+通道分离+时间量化噪声跳变（画布基建+噪声库消费者）
+5. 批次五·路径文字：`\path(drawing)` 文字沿矢量绘图路径排版（复用 clip 绘图解析+贝塞尔展平，弧长参数化逐字切线旋转；arc/wave 的广义化）
+6. 批次六·参数化曲面：`\cyl(radius[,angle[,speed[,backfade]]])` 圆柱包裹——逐字 theta=u/R 深度弯曲+逐字 fry+已有 m024 透视管线；匀速转动靠事件内时间免逐帧拆分；后续可扩 `\sph`。用户布料/圆柱跟踪场景的正解是参数化曲面而非网格
+7. 批次七·位移引擎：UV 位移双线性重采样引擎 + `\ripple` 水波纹（时间相位自演化）+ `\fur` 毛边（法线噪声位移）
+8. 批次八·撕裂与聚散：`\tear` 纸张撕裂（噪声锯齿缝切片独立位移旋转）+ `\assemble`/`\dissolve` 时间轴汇聚/消散（噪声顺序逐块显隐）
+9. 批次九·网格扭曲：`\mesh` NxM 控制点双线性变形——任意曲面兜底基建，布料跟踪数据由外部工具导出逐帧关键帧驱动
+
+关键架构共识：动态效果用事件内时间演化（kk 已验证链路）；噪声必须整数哈希；画布后处理走 matte/echo tspd 重定向基建；凡涉及位图重采样的效果都在批次七之后。

@@ -3727,6 +3727,36 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         }
 #endif
 #ifdef _VSMOD // patch m004. gradient colors
+        else if(cmd == L"hue")
+        {
+#ifdef _VSMOD // patch m030. hue rotation
+            const double deg = !p.IsEmpty() ? vsfm::WcsToD(p, NULL) : 0;
+            const double rad = deg * 3.14159265358979323846 / 180.0;
+            const double a = vsfm::DetCos(rad), b = vsfm::DetSin(rad);
+            const double m0 = 0.213 + a * 0.787 - b * 0.213;
+            const double m1 = 0.715 - a * 0.715 - b * 0.715;
+            const double m2 = 0.072 - a * 0.072 + b * 0.928;
+            const double m3 = 0.213 - a * 0.213 + b * 0.143;
+            const double m4 = 0.715 + a * 0.285 + b * 0.140;
+            const double m5 = 0.072 - a * 0.072 - b * 0.283;
+            const double m6 = 0.213 - a * 0.213 - b * 0.787;
+            const double m7 = 0.715 - a * 0.715 + b * 0.715;
+            const double m8 = 0.072 + a * 0.928 + b * 0.072;
+            const double mm[9] = {m0, m1, m2, m3, m4, m5, m6, m7, m8};
+            for(int mi = 0; mi < 9; mi++)
+                style.mod_grad.hueM[mi] = (int)(mm[mi] * 4096.0 + (mm[mi] >= 0 ? 0.5 : -0.5));
+            style.mod_grad.hueActive = deg != 0 ? 1 : 0;
+#endif
+        }
+        else if(cmd == L"posterize")
+        {
+#ifdef _VSMOD // patch m030. posterize
+            int lv = !p.IsEmpty() ? vsfm::WcsToL(p, NULL, 10) : 0;
+            if(lv < 0) lv = 0;
+            if(lv > 255) lv = 255;
+            style.mod_grad.posterize = lv;
+#endif
+        }
         else if(cmd == L"vgrad")
         {
             if(params.GetCount() > 0)

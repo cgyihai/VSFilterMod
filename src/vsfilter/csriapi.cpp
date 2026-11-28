@@ -447,6 +447,16 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "主体填充位图等比适配整行（居中留白透明）"
     },
     {
+      "name": "hue",
+      "signature": "\\hue(deg)",
+      "help": "色相旋转（度），0关闭"
+    },
+    {
+      "name": "posterize",
+      "signature": "\\posterize(levels)",
+      "help": "色阶断裂量化级数，0/1关闭"
+    },
+    {
       "name": "kk",
       "signature": "\\kk(charcount[,d1[,d2...]])",
       "help": "打字机逐字显现；延迟单位厘秒累积，空缺默认100"

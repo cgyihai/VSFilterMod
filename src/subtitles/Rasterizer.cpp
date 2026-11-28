@@ -1454,8 +1454,12 @@ CRect Rasterizer::Draw(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, int x
     // Basic case of no complex clipping mask
 #ifdef _VSMOD // patch m004. gradient colors
     if (
-        ((typ == 0) && ((mod_grad.mode[0] == 0) && (mod_grad.mode[1] == 0)))
-        || ((typ != 0) && (mod_grad.mode[typ] == 0))
+        (((typ == 0) && ((mod_grad.mode[0] == 0) && (mod_grad.mode[1] == 0)))
+        || ((typ != 0) && (mod_grad.mode[typ] == 0)))
+        // patch m030: flat-colour text must still take the full path when
+        // hue rotation or posterize is active, since both transform colours
+        // per pixel inside getmixcolor.
+        && !mod_grad.hueActive && mod_grad.posterize < 2
         )
         // No gradient
     {

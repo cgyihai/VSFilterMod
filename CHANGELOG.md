@@ -2,6 +2,25 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.22.0
+
+### New effect tags
+
+- \hue(deg) -- hue rotation in degrees, applied per pixel to body,
+  outline and shadow colours. Rotates around the luminance axis (the
+  ffmpeg/CSS hue-rotate matrix) as a fixed-point integer transform, so
+  output stays bit-exact across platforms. \hue(0) disables.
+- \posterize(levels) -- colour-posterising quantisation: each channel
+  collapses to the given number of levels (2-255), for retro/cel-shaded
+  looks. 0 or 1 disables.
+
+### Fixes
+
+- Latent colour-fallback repair: text with flat colours forced down the
+  gradient rendering path (which the new tags do) exposed a never-exercised
+  fallback that produced fully transparent, byte-swapped output. The
+  fallback now uses the correct inverted-alpha encoding and channel order.
+
 ## 1.21.0
 
 ### New effect tags

@@ -109,6 +109,13 @@ public:
     bool        bodyIsGradAlpha;
     int		mode[4];
 
+    // patch m030. hue rotation + posterize: hueM is a Q12 fixed-point 3x3
+    // matrix computed at parse time; posterize 0/1 = off, N>=2 quantises
+    // each channel to N levels.
+    int         hueActive;
+    int         hueM[9];
+    int         posterize;
+
     // patch m015. arbitrary-angle gradient: when enabled, mode-1 gradients
     // interpolate linearly between colors [0] (start) and [1] (end) along
     // the given direction instead of the bilinear four-corner mix.
@@ -200,6 +207,7 @@ public:
     void clear();
     void prepareImageTextureCache(int drawWidth, int drawHeight);
     DWORD getmixcolor(int tx, int ty, int i);
+    DWORD getmixcolorRaw(int tx, int ty, int i);
 };
 #endif
 

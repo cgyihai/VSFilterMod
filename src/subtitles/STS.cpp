@@ -3875,6 +3875,8 @@ MOD_GRADIENT::MOD_GRADIENT()
 
 bool MOD_GRADIENT::operator == (MOD_GRADIENT& mg)
 {
+    if(hueActive != mg.hueActive || posterize != mg.posterize) return false;
+    if(hueActive && memcmp(hueM, mg.hueM, sizeof(hueM)) != 0) return false;
     return (color[0][0] == mg.color[0][0] // T.T
             && color[1][0] == mg.color[1][0]
             && color[2][0] == mg.color[2][0]
@@ -3930,6 +3932,8 @@ bool MOD_GRADIENT::operator == (MOD_GRADIENT& mg)
 
 void MOD_GRADIENT::clear()
 {
+    hueActive = 0;
+    posterize = 0;
     memset(&color, 0, sizeof(color));
     memset(&colors, 0, sizeof(colors));
     memset(&alpha, 0, sizeof(alpha));
@@ -4152,7 +4156,41 @@ void MOD_GRADIENT::prepareImageTextureCache(int drawWidth, int drawHeight)
     }
 }
 
-DWORD MOD_GRADIENT::getmixcolor(int tx, int ty, int i) // too slow T.T
+DWORD MOD_GRADIENT::getmixcolor(int tx, int ty, int i)
+{
+    // patch m030. hue rotation + posterize: post-process the final colour.
+    DWORD c = getmixcolorRaw(tx, ty, i);
+#ifdef _VSMOD
+#endif
+    if(hueActive)
+    {
+        /* the frame dword is 0xAARRGGBB: red sits in bits 16-23, blue in
+         * bits 0-7. Extract true channels, rotate, write back. */
+        const int cr = (c >> 16) & 0xff, cg = (c >> 8) & 0xff, cb = c & 0xff;
+        int nr = (hueM[0] * cr + hueM[1] * cg + hueM[2] * cb + 2048) >> 12;
+        int ng = (hueM[3] * cr + hueM[4] * cg + hueM[5] * cb + 2048) >> 12;
+        int nb = (hueM[6] * cr + hueM[7] * cg + hueM[8] * cb + 2048) >> 12;
+        if(nr < 0) nr = 0; else if(nr > 255) nr = 255;
+        if(ng < 0) ng = 0; else if(ng > 255) ng = 255;
+        if(nb < 0) nb = 0; else if(nb > 255) nb = 255;
+        c = (c & 0xff000000) | ((DWORD)nr << 16) | ((DWORD)ng << 8) | (DWORD)nb;
+    }
+    if(posterize >= 2)
+    {
+        DWORD r = c & 0xff000000;
+        for(int j = 0; j < 3; j++)
+        {
+            const int v = (c >> (8 * j)) & 0xff;
+            int q = v * posterize / 256;
+            if(q >= posterize) q = posterize - 1;
+            r |= (DWORD)(q * 255 / (posterize - 1)) << (8 * j);
+        }
+        c = r;
+    }
+    return c;
+}
+
+DWORD MOD_GRADIENT::getmixcolorRaw(int tx, int ty, int i) // too slow T.T
 {
     DWORD colorb = 0;
     const int drawX = tx;
@@ -4391,7 +4429,16 @@ DWORD MOD_GRADIENT::getmixcolor(int tx, int ty, int i) // too slow T.T
     }
     // usual color
 //	if(mode[i]==0)
-    return (colors[i] | alphas[i] << 24);
+    /* patch m030: use the same inverted-alpha encoding as the gradient and
+     * texture paths. alphas[i] is the raw ASS alpha (0 = opaque); the old
+     * fallback placed it directly in byte 3, which pixmix reads as fully
+     * transparent, so flat text forced into this path rendered invisible. */
+    /* colors[i] is stored byte-reversed (see the vc comment in STS.h):
+     * red sits in the low byte. The frame order is 0xAARRGGBB, so swap the
+     * red and blue bytes back before returning. */
+    const DWORD fc = colors[i];
+    const DWORD fr = ((fc & 0xff) << 16) | (fc & 0xff00) | ((fc >> 16) & 0xff);
+    return (fr | ((((0xff - (alphas[i] & 0xff)) * (0xff - fadalpha)) & 0xff00) << 16));
 }
 #endif
 

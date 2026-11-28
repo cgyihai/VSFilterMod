@@ -333,6 +333,15 @@ characters, `\N`/`\n` do not. Timing matches the reference
 renderer exactly.
 
 
+### `\hue(deg)` / `\posterize(levels)` — colour distortion
+
+`\hue` rotates the hue of body, outline and shadow colours by the
+given degrees around the luminance axis (the ffmpeg/CSS hue-rotate
+matrix) as a bit-exact fixed-point transform; `\hue(0)` disables.
+`\posterize` quantises each channel to the given number of levels
+(2-255) for retro/cel-shaded looks; 0 or 1 disables.
+
+
 ### `\shadblur(radius)` / `\bordblur(radius)` — per-layer blur
 
 Gaussian blur applied to one layer only: the shadow / outline pass
