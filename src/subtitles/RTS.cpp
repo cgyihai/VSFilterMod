@@ -4242,6 +4242,46 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             ;
         else if(!cmd.Find(L"pbo"))
             params.Add(cmd.Mid(3)), cmd = cmd.Left(3);
+        else if(!cmd.Find(L"hue") && cmd.GetLength() > 3
+                && ((cmd[3] >= '0' && cmd[3] <= '9') || cmd[3] == '-' || cmd[3] == '+' || cmd[3] == '.'))
+            params.Add(cmd.Mid(3)), cmd = cmd.Left(3);
+        else if(!cmd.Find(L"hue"))
+            ;
+        else if(!cmd.Find(L"posterize") && cmd.GetLength() > 9
+                && ((cmd[9] >= '0' && cmd[9] <= '9') || cmd[9] == '-' || cmd[9] == '+' || cmd[9] == '.'))
+            params.Add(cmd.Mid(9)), cmd = cmd.Left(9);
+        else if(!cmd.Find(L"posterize"))
+            ;
+        else if(!cmd.Find(L"grain") && cmd.GetLength() > 5
+                && ((cmd[5] >= '0' && cmd[5] <= '9') || cmd[5] == '-' || cmd[5] == '+' || cmd[5] == '.'))
+            params.Add(cmd.Mid(5)), cmd = cmd.Left(5);
+        else if(!cmd.Find(L"grain"))
+            ;
+        else if(!cmd.Find(L"erode") && cmd.GetLength() > 5
+                && ((cmd[5] >= '0' && cmd[5] <= '9') || cmd[5] == '-' || cmd[5] == '+' || cmd[5] == '.'))
+            params.Add(cmd.Mid(5)), cmd = cmd.Left(5);
+        else if(!cmd.Find(L"erode"))
+            ;
+        else if(!cmd.Find(L"tear") && cmd.GetLength() > 4
+                && ((cmd[4] >= '0' && cmd[4] <= '9') || cmd[4] == '-' || cmd[4] == '+' || cmd[4] == '.'))
+            params.Add(cmd.Mid(4)), cmd = cmd.Left(4);
+        else if(!cmd.Find(L"tear"))
+            ;
+        else if(!cmd.Find(L"dissolve") && cmd.GetLength() > 8
+                && ((cmd[8] >= '0' && cmd[8] <= '9') || cmd[8] == '-' || cmd[8] == '+' || cmd[8] == '.'))
+            params.Add(cmd.Mid(8)), cmd = cmd.Left(8);
+        else if(!cmd.Find(L"dissolve"))
+            ;
+        else if(!cmd.Find(L"mesh") && cmd.GetLength() > 4
+                && ((cmd[4] >= '0' && cmd[4] <= '9') || cmd[4] == '-' || cmd[4] == '+' || cmd[4] == '.'))
+            params.Add(cmd.Mid(4)), cmd = cmd.Left(4);
+        else if(!cmd.Find(L"mesh"))
+            ;
+        else if(!cmd.Find(L"glitch") && cmd.GetLength() > 6
+                && ((cmd[6] >= '0' && cmd[6] <= '9') || cmd[6] == '-' || cmd[6] == '+' || cmd[6] == '.'))
+            params.Add(cmd.Mid(6)), cmd = cmd.Left(6);
+        else if(!cmd.Find(L"glitch"))
+            ;
         else if(!cmd.Find(L"pos"))
             ;
         else if(!cmd.Find(L"path"))
