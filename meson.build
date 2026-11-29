@@ -266,6 +266,16 @@ else
     warning('python not found: vsfiltermod-tags.json will not be generated')
 endif
 
+# Usage documentation ships next to the library (and installs alongside the
+# tag metadata), so downstream packaging can bundle it like the JSON.
+foreach usage_doc : ['USAGE.md', 'USAGE.zh-CN.md']
+    configure_file(
+        input : usage_doc,
+        output : usage_doc,
+        copy : true)
+    install_data(usage_doc, install_dir : get_option('libdir') / 'csri')
+endforeach
+
 # ---------------------------------------------------------------------------
 # BDN+XML writer
 # ---------------------------------------------------------------------------

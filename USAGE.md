@@ -1,0 +1,570 @@
+# VSFilterMod Effect Tag Usage Guide
+
+> **Applies to**: v1.33.0+ (cross-platform) / v2.34.0.0+ (Windows)
+> **Renderer**: this fork adds **40+ effect tags** on top of VSFilterMod (66 extended tags total)
+>
+> 📖 **Tips**
+> * Jump via the table of contents; every section ends with a "back to top" link
+> * The [cheat sheet](#cheat-sheet) lists everything; the [recipe book](#recipe-book) has copy-paste complete effects
+> * Tags marked 🆕 are new in this fork; the rest are classic VSFilterMod extensions
+
+---
+
+## Contents
+
+* [Quick start](#quick-start)
+* [Glow](#glow) — glow / iglow / glowc / glowa
+* [Gradients and colour](#gradients-and-colour) — vgrad / rgrad / mgrad / hue / posterize / vc / va
+* [Blur and softening](#blur-and-softening) — shadblur / bordblur / mblur
+* [3D and perspective](#3d-and-perspective) — extrude / echo / persp / pin / bevel
+* [Layout and paths](#layout-and-paths) — arc / wave / path / cyl
+* [Image textures](#image-textures) — 1img-4img / imgscale / grain / erode
+* [Screen and signal](#screen-and-signal) — crt / reflect / glitch / rgb
+* [Displacement and distortion](#displacement-and-distortion) — ripple / fur / mesh
+* [Transitions](#transitions) — tear / dissolve / assemble
+* [Mattes and clipping](#mattes-and-clipping) — matte / imatte / clipf
+* [Classic VSMod tags](#classic-vsmod-tags)
+* [Recipe book](#recipe-book)
+* [FAQ](#faq)
+* [General parameter rules](#general-parameter-rules)
+* [Cheat sheet](#cheat-sheet)
+
+---
+
+## Quick start
+
+### Your first effect in 30 seconds
+
+Add override tags to any line in Aegisub:
+
+```ass
+Dialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,{\pos(640,360)\fs80\glow(12,1.5)}Hello World
+```
+
+The text gains a soft bloom halo instantly. **All effect tags go inside `{ }`, before or within the text.**
+
+### Three syntax forms
+
+| Form | Written | Meaning |
+|---|---|---|
+| Parenthesised | `\glow(12,1.5)` | all parameters explicit |
+| Compact numeric | `\glow12` | single-parameter tags may drop the parentheses |
+| Off | `\glow0` or `\glow(0)` | zero disables the effect |
+
+### Animation
+
+Almost all numeric parameters animate with `\t`:
+
+```ass
+{\glow(0)\t(0,1000,\glow(15,2))}fades up glowing
+{\tear(0)\t(500,1500,\tear(50))}tears apart
+```
+
+---
+
+## Glow
+
+### 🆕 `\glow(radius[,strength])` — outer bloom
+
+Cinematic bloom: 16-bit linear-light planes, three-radius gaussian stack, Reinhard tone mapping — highlights roll off naturally instead of clipping.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| radius | px | — | glow radius in output pixels |
+| strength | factor | 1.0 | exposure, applied before tone mapping |
+
+```ass
+{\glow(15)}          ← 15px default glow
+{\glow(20,2.5)}      ← hot overexposed title flash
+{\glow0}             ← off
+```
+
+### 🆕 `\glowc&HBBGGRR&` / `\glowa&HAA&` — glow colour / alpha
+
+```ass
+{\glow(15)\glowc&H00FFFF&}   ← yellow glow (ASS colours are BGR!)
+{\glow(15)\glowa&H40&}       ← more transparent glow
+```
+
+### 🆕 `\iglow(radius[,strength])` — inner glow
+
+The halo is clipped to the glyph interior — neon tube look. Same parameters as `\glow`; `\iglowc` / `\iglowa` override colour and alpha.
+
+```ass
+{\iglow(8,2)\1a&HFF&}        ← hide the fill, keep the inner-glow tube
+{\iglow(5)\iglowc&H0000FF&}  ← red neon
+```
+
+[⬆ back to contents](#contents)
+
+---
+
+## Gradients and colour
+
+### 🆕 `\vgrad(angle)` — linear gradient at any angle
+
+Interpolates the four corner colours (see `\1vc` below) along the given angle.
+
+```ass
+{\1vc&H0000FF&,&H0000FF&,&H00FFFF&,&H00FFFF&\vgrad(90)}  ← red top, yellow bottom
+```
+
+### 🆕 `\rgrad(scale[,cx,cy])` — radial gradient
+
+Interpolates outward from a centre point. `scale` scales the radius (>1 reaches outside the box), `cx/cy` the centre in UV (0.5 = centre).
+
+### 🆕 `\mgrad(c1,c2[,c3,...])` — multi-stop gradient
+
+2-8 colour stops spread along the active gradient direction (`\vgrad` angle or `\rgrad` radial; horizontal when neither is set).
+
+```ass
+{\mgrad(&HFF0000&,&H00FF00&,&H0000FF&)}        ← blue-green-red horizontal
+{\mgrad(&H0000FF&,&HFFFFFF&,&H00FFFF&)\vgrad(90)}  ← vertical three-stop
+```
+
+### 🆕 `\hue(deg)` — hue rotation
+
+Per-pixel hue rotation; saturation and lightness untouched. `\hue120` turns red green, `\hue-120` blue. Animate for rainbow flow:
+
+```ass
+{\hue(0)\t(\hue(360))}     ← full colour wheel over the line duration
+```
+
+### 🆕 `\posterize(levels)` — posterize
+
+Quantises colours to `levels` steps (2-16) — retro poster / cel look.
+
+### `\1vc(c1,c2,c3,c4)` / `\1va(a1,a2,a3,a4)` — corner colours / alphas (classic)
+
+Four-corner interpolation for primary/secondary/border/shadow (`\2vc`-`\4vc`, `\2va`-`\4va`), order [TL, TR, BL, BR]. These feed `\vgrad`/`\rgrad`/`\mgrad`.
+
+[⬆ back to contents](#contents)
+
+---
+
+## Blur and softening
+
+### 🆕 `\shadblur(radius)` / `\bordblur(radius)` — per-layer feathering
+
+Blurs **only** the shadow layer or the border layer while the body stays crisp — layered control the stock `\blur` cannot do. Additive with `\blur`.
+
+```ass
+{\bord3\shad4\bordblur(3)}        ← soft border, crisp body
+{\shadblur(6)\shad3}              ← diffused drop shadow
+```
+
+### 🆕 `\mblur(angle,length)` — directional motion blur
+
+```ass
+{\mblur(0,30)}           ← horizontal speed smear
+{\mblur(90,20)}          ← vertical fall
+```
+
+[⬆ back to contents](#contents)
+
+---
+
+## 3D and perspective
+
+### 🆕 `\extrude(depth[,angle[,color[,fade]]])` — 3D extrusion
+
+Stacks glyph copies at 1px steps along the direction, forming solid side faces.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| depth | px | — | extrusion thickness, `\extrude0` off |
+| angle | deg | 45 | direction (0=right, 90=down, screen coords) |
+| color | ASS hex | -1 (shadow) | side colour override, e.g. `&H0000C0&` |
+| fade | 0-100 | 100 | far-end brightness percent: 100=uniform, lower = darker far end |
+
+```ass
+{\extrude(12)}                        ← 45° shadow-colour extrusion
+{\extrude(16,90,&H000080&,30)}        ← straight down, dark red, far end fades to 30% — classic shaded 3D side
+{\extrude(0)\t(\extrude(20))}         ← growing extrusion
+```
+
+### 🆕 `\echo(count,dx,dy[,falloff])` — motion trail
+
+Composites the fully rendered event (every effect included) at stepped integer offsets, alpha scaled by `falloff` per copy, behind the main copy.
+
+```ass
+{\echo(5,-8,0,0.6)\move(200,360,1080,360)}   ← trailing echoes while moving
+```
+
+### 🆕 `\persp(dist)` — true-perspective camera distance
+
+Camera distance (output pixels) for `\frx`/`\fry` rotation projection. **Smaller = stronger perspective**; omitted keeps the stock near-orthogonal default.
+
+```ass
+{\fry60\persp(300)}        ← strong wide-angle distortion
+```
+
+### 🆕 `\pin(x1,y1,...,x4,y4)` — four-corner pin
+
+Pins the line's four corners (clockwise from top-left) to four screen points via exact homography — **the correct way to match corner-pin tracked footage**.
+
+```ass
+{\pin(100,200,540,180,560,400,80,420)}   ← stick onto any quad plane
+```
+
+### 🆕 `\bevel(size[,strength])` — smooth bevel
+
+Edge-slope highlight/shadow relief.
+
+[⬆ back to contents](#contents)
+
+---
+
+## Layout and paths
+
+### 🆕 `\arc(radius[,angle])` — arc text
+
+Typesets along a circular arc. Positive radius arches upward, negative sag downward; `angle` the starting angle.
+
+### 🆕 `\wave(amp,freq[,phase])` — sine wave baseline
+
+`amp` amplitude px, `freq` wavelength px, `phase` degrees. Animate phase for flowing waves:
+
+```ass
+{\wave(8,150)\t(\wave(8,150,360))}   ← rolling wave
+```
+
+### 🆕 `\path(drawing)` — path text
+
+Typesets along **any ASS vector drawing path** — the generalisation of `\arc`/`\wave`. `drawing` uses standard ASS draw commands (`m/l/b`) in output-pixel semantics. Glyph orientation follows the path tangent.
+
+```ass
+{\path(m 0 0 b 100 -80 200 80 300 0)}   ← along a bezier curve
+```
+
+### 🆕 `\cyl(radius[,angle[,speed]])` — cylinder text
+
+Wraps the text around a cylinder: per-glyph depth bend + perspective shrink — **the cylinder-tracking solution**.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| radius | px | — | cylinder radius |
+| angle | deg | 0 | current rotation (animate this one number for manual tracking) |
+| speed | deg/s | 0 | automatic constant spin — no per-frame splitting needed |
+
+```ass
+{\cyl(200,0,90)}              ← auto-spin at 90°/s
+{\cyl(150,23.5)}              ← manual tracking: change one number per frame
+{\cyl(180)\persp(400)}        ← combine with strong perspective
+```
+
+[⬆ back to contents](#contents)
+
+## Image textures
+
+### 🆕 `\1img(file[,x,y[,angle]])` — `\4img` — image fill
+
+Fills text layers with a PNG instead of a flat colour (1=primary 2=secondary 3=border 4=shadow). **Line-level screen-space sampling**: the pattern stays fixed while text moves — correct texture semantics.
+
+```ass
+{\1img(texture.png)}              ← textured fill
+{\1img(gold.png,0,0,45)}          ← rotated 45°
+```
+
+Relative paths resolve against the subtitle file's directory. `\imgscale(sx[,sy])` scales the sampling.
+
+### 🆕 `\grain([amount])` — film grain
+
+Per-pixel noise grain, analog film texture. amount 0-100 (bare tag = 20).
+
+### 🆕 `\erode([amount[,seed]])` — erosion
+
+Noise eats the glyph edges — moth-eaten / distressed print look. `seed` picks a different pattern.
+
+[⬆ back to contents](#contents)
+
+---
+
+## Screen and signal
+
+### 🆕 `\crt([mask[,scanline]])` — CRT tube
+
+RGB aperture grille + scanlines — retro monitor texture.
+
+```ass
+{\crt()}               ← defaults
+{\crt(0,100)}          ← pure scanlines
+```
+
+### 🆕 `\reflect([strength[,gap[,fade]]])` — reflection
+
+Mirror reflection below the text. `strength` opacity percent, `gap` spacing px, `fade` falloff speed.
+
+### 🆕 `\glitch([intensity[,speed]])` — signal glitch
+
+Modern glitch: horizontal slice displacement + **red/blue chromatic split** (red leads, blue lags). `speed` controls jump frequency (0 = frozen frame).
+
+```ass
+{\glitch(80,12)}              ← heavy jumpy glitch
+{\glitch(50,0)}               ← frozen glitch moment (poster look)
+```
+
+### 🆕 `\rgb(distance)` — RGB split
+
+Whole-line red/blue channel offset — 3D-glasses / impact-frame energy.
+
+[⬆ back to contents](#contents)
+
+---
+
+## Displacement and distortion
+
+### 🆕 `\ripple([amp[,freq[,speed]]])` — water ripple
+
+Horizontal sine shear: rows displace sideways as the wave travels — water-surface wobble. `speed` 0 freezes the wave.
+
+### 🆕 `\fur([amount[,speed]])` — fur edges
+
+Edge fuzz — the interior stays intact, only the boundary goes hairy (edge-anchored displacement). `speed` > 0 makes the fur crawl.
+
+### 🆕 `\mesh([amount[,cx,cy[,radius]]])` — radial lens distortion
+
+Convex magnify / pinch lens — liquify, magnifying glass, funhouse mirror.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| amount | number | 50 | positive = bulge magnify, negative = pinch, 0 = off |
+| cx,cy | UV | 0.5,0.5 | lens centre inside the text box |
+| radius | px | half the smaller box dimension | lens radius |
+
+```ass
+{\mesh(80)}                        ← centre bulge
+{\mesh(-60)}                       ← centre pinch
+{\mesh(0)\t(\mesh(100))}           ← lens appearing
+```
+
+[⬆ back to contents](#contents)
+
+---
+
+## Transitions
+
+All three share the "amount is progress" semantics: **animating amount is the transition** — programmatic MV-title transitions.
+
+### 🆕 `\tear([amount[,seed[,count]]])` — paper tear
+
+`count` jagged noise seams (1-8, default 1) cut the text into count+1 pieces fanning apart by `amount` pixels.
+
+```ass
+{\tear(30)}                              ← split down the middle
+{\tear(40,0,3)}                          ← three seams, four pieces
+{\tear(0)\t(500,1200,\tear(60))}         ← tears open after 0.5s
+```
+
+### 🆕 `\dissolve([amount[,seed[,size]]])` — block dissolve
+
+Blocks vanish in noise order up to `amount` percent, with a soft edge band for an organic feel. `size` is the block edge in px.
+
+```ass
+{\dissolve(0)\t(\dissolve(100))}         ← full dissolve-out transition
+```
+
+### 🆕 `\assemble([amount[,seed[,size]]])` — shard scatter
+
+Shatters the text into a grid of shards scattered up to `amount` pixels. **Animate down to zero for the classic gather-in opening**:
+
+```ass
+{\assemble(80)\t(\assemble(0))}          ← shards fly in and form the text
+```
+
+[⬆ back to contents](#contents)
+
+---
+
+## Mattes and clipping
+
+### 🆕 `\matte[N]` / `\imatte[N]` — track matte
+
+Marks the line as a **hidden matte source** clipping lines on layer+N (default +1) — cut one line's content with another line's shape.
+
+```ass
+Dialogue: 0,...,{\1img(texture.png)}content line (layer 0)
+Dialogue: 1,...,{\matte1}MASK SHAPE (layer 1, invisible, clips the line below)
+```
+
+`\matte` keeps the inside, `\imatte` keeps the outside.
+
+### 🆕 `\clipf(radius)` — feathered clip
+
+`\clip` with a soft edge: the boundary feathers over `radius` px. Works with rectangle/vector/inverse clips.
+
+[⬆ back to contents](#contents)
+
+---
+
+## Classic VSMod tags
+
+Available in stock VSFilterMod as well (not new in this fork):
+
+* `\jitter(left,right,up,down,period[,seed])` — per-glyph random jitter
+* `\distort(x1,y1,x2,y2,x3,y3)` — triangle distortion (older, simplified `\pin`)
+* `\mover(...)` — `\move` with alpha and rotation interpolation
+* `\moves3` / `\moves4` / `\movevc` — multi-point / vector-path movement
+* `\rnd` / `\rndx` / `\rndy` / `\rndz(val)` — per-glyph randomisation
+* `\z(val)` / `\frs(deg)` / `\fsc(pct)` — depth / rotation / uniform scale
+* `\kk(charcount[,d1...])` — character-granularity karaoke timing
+* `\5img` / `\6img` / `\7img` — additional image fill layers
+
+[⬆ back to contents](#contents)
+
+---
+
+## Recipe book
+
+Copy-paste complete effects:
+
+### 🎬 MV opening title
+
+```ass
+{\pos(640,360)\an5\fs72\bord2\3c&H000000&\assemble(120)\t(0,1200,\assemble(0))\glow(10)\t(1200,1800,\glow(18,2))}shards gather + glow rises
+```
+
+### 💥 Tear-apart exit
+
+```ass
+{\an5\pos(640,360)\fs80\tear(0)\t(800,1800,\tear(70))\t(1800,2400,\alpha&HFF&)}tear then fade
+```
+
+### 📺 Retro CRT surveillance
+
+```ass
+{\crt(70,60)\grain(15)\hue(-10)\glitch(30,6)}security footage texture
+```
+
+### 🌊 Water reflection lyrics
+
+```ass
+{\pos(640,500)\an5\reflect(50,2,60)\ripple(4,120,60)}reflection + gentle ripple
+```
+
+### 🎸 Glitch rock title
+
+```ass
+{\fs90\b1\glitch(70,10)\rgb(5)\posterize(5)}heavy glitch + split + posterize
+```
+
+### 🔮 3D extruded metal
+
+```ass
+{\fs80\b1\1img(brushed.png)\extrude(14,90,&H202020&,25)\bevel(2)\glow(4,0.8)}brushed metal + dark extrusion + bevel
+```
+
+### 🌀 Cylinder crawl (cylinder tracking)
+
+```ass
+{\pos(640,360)\cyl(220,0,60)\persp(500)}auto-spinning cylinder text
+```
+
+### 🌈 Rainbow flow gradient
+
+```ass
+{\mgrad(&H0000FF&,&H00FFFF&,&HFFFFFF&)\vgrad(45)\hue(0)\t(\hue(360))}flowing multi-colour gradient
+```
+
+[⬆ back to contents](#contents)
+
+---
+
+## FAQ
+
+**Q: My tag does nothing?**
+A: Check three things: ① braces must be **balanced** — an unclosed `{` disables the whole override block; ② a zero main parameter means off; ③ compact `\hue120` equals `\hue(120)`, but `\hue 120` (with a space) is invalid.
+
+**Q: Which parameters animate with `\t`?**
+A: Almost all numeric main parameters (amount/depth/radius/angle…). **Colour parameters do not** (same as stock `\c`). For tear/dissolve/assemble the amount animation *is* the transition progress.
+
+**Q: What do omitted parameters mean?**
+A: Omitted optional parameters **reset to defaults**, not to current values (the bevel/mblur convention). `\extrude(16)` resets angle to 45, colour to shadow, fade to 100.
+
+**Q: Can effects stack?**
+A: Yes. Displacement (ripple/fur/mesh), colour (hue/posterize) and glow effects stack freely; canvas effects (tear/dissolve/assemble/glitch/reflect/crt) composite in a fixed pipeline order.
+
+**Q: Nothing shows in the Aegisub preview?**
+A: Aegisub must be configured to use this renderer. Other renderers (libass etc.) ignore these private tags — the subtitle still displays, just without effects.
+
+**Q: Performance?**
+A: All effects are optimised for real-time per-frame rendering (noise caching, zero-displacement shortcuts, squared-radius early-outs). Per-pixel effects (crt/grain) cost the most at very large font sizes.
+
+[⬆ back to contents](#contents)
+
+---
+
+## General parameter rules
+
+1. **Colours are always ASS format** `&HBBGGRR&` (blue-green-red order! red is `&H0000FF&`); alphas `&HAA&` (00 = opaque, FF = transparent).
+2. **Pixels**: lengths are **output pixels** (final video resolution), consistent with `\pos`/`\bord`.
+3. **Angles**: degrees in screen coordinates (0 = right, 90 = down) unless noted.
+4. **UV coordinates**: 0-1 relative (0.5 = centre) for in-box positioning like lens centres.
+5. **Omitted means default**: optional parameters fall back to defaults; bare tags use built-in intensities.
+6. **Zero means off**: a zero main parameter disables the effect bit-exactly.
+7. **Compact form**: single-number tags accept `\tag123` for `\tag(123)`.
+
+---
+
+## Cheat sheet
+
+### New in this fork (🆕 v1.6.0 – v1.33.0)
+
+| Tag | Effect | One-liner |
+|---|---|---|
+| `\glow(radius[,strength])` | outer glow | cinematic bloom |
+| `\glowc/\glowa` | glow colour/alpha | override glow tint |
+| `\iglow(radius[,strength])` | inner glow | neon tube |
+| `\vgrad(angle)` | linear gradient | any-angle four-corner |
+| `\rgrad(scale[,cx,cy])` | radial gradient | centre-out |
+| `\mgrad(c1,c2,...)` | multi-stop gradient | 2-8 stops |
+| `\hue(deg)` | hue rotation | rainbow flow |
+| `\posterize(levels)` | posterize | retro poster |
+| `\shadblur/\bordblur(r)` | per-layer feather | blur only shadow/border |
+| `\mblur(angle,len)` | motion blur | speed smear |
+| `\extrude(d[,a[,c[,f]]])` | 3D extrusion | sides + colour + fade |
+| `\echo(n,dx,dy[,fall])` | motion trail | ghost copies |
+| `\persp(dist)` | true perspective | camera distance |
+| `\pin(8 points)` | corner pin | homography tracking |
+| `\bevel(size[,str])` | bevel | edge relief |
+| `\arc(radius[,angle])` | arc text | circular layout |
+| `\wave(amp,freq[,ph])` | wave text | sine baseline |
+| `\path(drawing)` | path text | any bezier path |
+| `\cyl(r[,a[,spd]])` | cylinder text | cylinder tracking |
+| `\1img-\4img(f[,x,y[,a]])` | image fill | texture text |
+| `\imgscale(sx[,sy])` | texture scale | sampling ratio |
+| `\grain(amount)` | film grain | analog noise |
+| `\erode(amount[,seed])` | erosion | distressed print |
+| `\crt([m[,s]])` | CRT tube | grille + scanlines |
+| `\reflect([s[,g[,f]]])` | reflection | mirror image |
+| `\glitch([i[,spd]])` | glitch | slices + chromatic |
+| `\rgb(dist)` | RGB split | channel offset |
+| `\ripple([a[,f[,s]]])` | water ripple | row sine shear |
+| `\fur([amt[,spd]])` | fur edges | edge fuzz |
+| `\mesh([amt[,cx,cy[,r]]])` | lens distortion | bulge / pinch |
+| `\tear([amt[,seed[,n]]])` | tear | multi-seam paper rip |
+| `\dissolve([amt[,seed[,sz]]])` | dissolve | block vanish |
+| `\assemble([amt[,seed[,sz]]])` | assemble | shard gather transition |
+| `\matte[N]`/`\imatte[N]` | track matte | line clips line |
+| `\clipf(radius)` | feathered clip | soft clip edge |
+
+### Classic stock VSMod extensions
+
+| Tag | Effect |
+|---|---|
+| `\jitter(l,r,u,d,period[,seed])` | per-glyph jitter |
+| `\distort(x1,y1,x2,y2,x3,y3)` | triangle distortion |
+| `\mover(...)` `\moves3/4(...)` `\movevc(...)` | extended movement |
+| `\rnd/\rndx/\rndy/\rndz(val)` | randomisation |
+| `\z(val)` `\frs(deg)` `\fsc(pct)` | depth / rotation / scale |
+| `\kk(n[,d1...])` | character karaoke |
+| `\1vc-\4vc` `\1va-\4va` | corner colours/alphas |
+| `\5img-\7img` | extra image layers |
+
+[⬆ back to contents](#contents)
+
+---
+
+> **Version**: this guide covers v1.33.0 (cross-platform) / v2.34.0.0 (Windows). Both editions are feature-identical and bit-exact synchronised.
+> **Projects**: [cgyihai/VSFilterMod](https://github.com/cgyihai/VSFilterMod) · [cgyihai/VSFilterMod-Windows](https://github.com/cgyihai/VSFilterMod-Windows)
+

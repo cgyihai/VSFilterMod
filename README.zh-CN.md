@@ -6,6 +6,8 @@
 
 [English](README.md) | **简体中文** | [日本語](README.ja.md) | [한국어](README.ko.md)
 
+📖 **[特效标签使用文档](USAGE.zh-CN.md)** | [Effect Tag Usage Guide](USAGE.md)
+
 把 VSFilterMod 字幕渲染器移植到 **Windows、Linux 和 macOS**。
 编译产物是一个库，既是 Aegisub 用的 **CSRI** 插件，也是 **AviSynth+** 插件
 （`TextSubMod` / `MaskSubMod`）和 **VapourSynth** 插件（`vsfm.TextSubMod`）；

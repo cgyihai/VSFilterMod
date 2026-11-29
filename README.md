@@ -6,6 +6,8 @@
 
 **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
+📖 **[Effect Tag Usage Guide](USAGE.md)** | [特效标签使用文档](USAGE.zh-CN.md)
+
 A port of the VSFilterMod subtitle renderer to **Windows, Linux and macOS**.
 It ships as one library that is a **CSRI** plugin for Aegisub, an
 **AviSynth+** plugin (`TextSubMod` / `MaskSubMod`) and a **VapourSynth**
