@@ -57,3 +57,6 @@ Dialogue: 0,0:02:32.00,0:02:36.00,Demo,moves3,0,0,0,,{\an5\fs250\moves3(400,300,
 Dialogue: 0,0:02:36.00,0:02:40.00,Demo,kk-typewriter,0,0,0,,{\an5\pos(960,540)\fs250\kk(8,25)}Hello 你好
 Dialogue: 1,0:02:40.00,0:02:44.00,Demo,matte-content,0,0,0,,{\an5\fs250\fscx260\fscy260\1img(demo-texture.png)\move(700,540,1220,540,0,3800)}Hello 你好
 Dialogue: 0,0:02:40.00,0:02:44.00,Demo,matte-mask,0,0,0,,{\an5\pos(960,540)\fs250\matte1}Hello 你好
+lip(30,15)}Hello 你好
+Dialogue: 0,0:02:44.00,0:02:48.00,Default,flip,0,0,0,,{\an5\pos(960,540)\flip(30,15)}Hello 你好
+Dialogue: 0,0:02:48.00,0:02:52.00,Default,cfade,0,0,0,,{\an5\pos(960,540)\cfade(25,12)}Hello 你好
