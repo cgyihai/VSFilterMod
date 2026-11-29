@@ -638,3 +638,18 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
   仅对比紧凑vs括号会被"两者都失效"欺骗。
 - p 开头标签必须置于 pos 守卫与 \p 分支之前；t 开头在 \t 守卫之前。
 
+## patch m044: 逐字动画 flip/cfade（v1.35.0 / Windows v2.36.0.0，已完成）
+
+- `\flip([dur[,stagger[,dir]]])` 逐字侧缘翻正入场；`\cfade([dur[,stagger[,mode[,dir]]]])` 逐字淡入/淡出。
+  dur/stagger 厘秒，dir 扫描/入场方向。RTL 方向在解析后反转时序向量实现。
+- **alpha 变异必须在 per-word 循环顶部的颜色预计算之前应用**——sw[] 颜色在循环顶部固化，
+  在 Paint 前变异 alpha 是无操作（CFPAINT 探针 aprimary=0 实证）；角度变异能幸存只是因为
+  旋转在栅格化时才消费。flip/cfade 的不对称由此而来。
+- **事件相对时间是 time 参数而非 rt**（rt 是绝对流时间，REFERENCE_TIME）。
+- 变异守卫（m_flipApplied 等）依赖 m_fAnimated=true 的逐帧重建词对象——
+  解析时必须标记，否则动画冻结在第 0 帧。kk 不需要是因为它跳过绘制时序。
+- 逐字拆分复用 arc/wave/kk 的码点切分基建（代理对完整），CWord::Append 拒绝合并。
+- tests/flipcfade.py：淡入 alpha 12750→256042 近单调、淡出→1124、flip 46 帧运行。
+- **版本提升是发版前置条件**：tag 管线的版本校验读 meson.build version 字段——
+  先提升版本再打 tag；Windows 树对应 VSFilterMod.rc 的 FILEVERSION/ProductVersion 四处。
+
