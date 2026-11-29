@@ -711,6 +711,73 @@ static void CompositeParticlesCanvas(const std::vector<unsigned int>& scratch, S
 
 /* \dissolve: blocks vanish in noise order. amount is the percent dissolved:
  * a block is visible when its noise byte scaled to percent >= amount. */
+/* patch m047. \erase: noise-edge eraser. prog percent erased; the front is
+ * perturbed by block noise so the edge looks rubbed rather than machined.
+ * Erased pixels scale to zero opacity; dir is the travel direction of the
+ * eraser (the erased region lies behind the front). */
+static void ModulateEraseCanvas(std::vector<unsigned int>& canvas, int w, int h,
+                                const CRect& bbox, double prog, int dir,
+                                double bsize, double feather, unsigned int seed)
+{
+    if(bbox.IsRectEmpty()) return;
+    if(prog < 0) prog = 0;
+    if(prog > 100) prog = 100;
+    if(bsize < 1) bsize = 6;
+    const int top = (std::max)(0, (int)bbox.top);
+    const int bottom = (std::min)((int)h, (int)bbox.bottom);
+    const int left = (std::max)(0, (int)bbox.left);
+    const int right = (std::min)((int)w, (int)bbox.right);
+    const double bw = (double)(bbox.right - bbox.left);
+    const double bh = (double)(bbox.bottom - bbox.top);
+    const double fx0 = bbox.left + prog / 100.0 * bw;
+    const double fx1 = bbox.right - prog / 100.0 * bw;
+    const double fy0 = bbox.top + prog / 100.0 * bh;
+    const double fy1 = bbox.bottom - prog / 100.0 * bh;
+    const double half = feather / 2.0;
+    /* noise amplitude: the rubbed edge wanders up to ~1.5 noise blocks */
+    const double namp = bsize * 1.5;
+    for(int y = top; y < bottom; y++)
+    {
+        for(int x = left; x < right; x++)
+        {
+            /* block noise keyed on the axis perpendicular to travel, so the
+             * edge wobbles along the front rather than speckling. */
+            double d;
+            if(dir == 1 || dir == 3)
+            {
+                const int nb = (dir == 1 ? y - (int)bbox.top : x - (int)bbox.left) / (int)bsize;
+                const double nz = (vn_pixel(nb, 3, seed) - 128) / 128.0 * namp;
+                d = dir == 1 ? (x - fx1) + nz : (y - fy1) + nz;
+            }
+            else
+            {
+                const int nb = (dir == 2 ? x - (int)bbox.left : y - (int)bbox.top) / (int)bsize;
+                const double nz = (vn_pixel(nb, 5, seed) - 128) / 128.0 * namp;
+                d = dir == 2 ? (fy0 - y) + nz : (fx0 - x) + nz;
+            }
+            double cov;
+            if(feather <= 0) cov = d >= 0 ? 1.0 : 0.0;
+            else
+            {
+                cov = (d + half) / feather;
+                if(cov < 0) cov = 0;
+                if(cov > 1) cov = 1;
+            }
+            if(cov <= 0) continue; /* untouched side keeps full ink */
+            unsigned int& px = canvas[(size_t)y * w + x];
+            /* erased fraction cov scales opacity+rgb away */
+            const int keep = 255 - (int)(cov * 255.0 + 0.5);
+            if(keep >= 255) continue;
+            const unsigned int opacity = 0xff - (px >> 24);
+            const unsigned int so = opacity * keep / 255;
+            const unsigned int sb = (px & 0xff) * keep / 255;
+            const unsigned int sg = ((px >> 8) & 0xff) * keep / 255;
+            const unsigned int sr = ((px >> 16) & 0xff) * keep / 255;
+            px = ((0xff - so) << 24) | (sr << 16) | (sg << 8) | sb;
+        }
+    }
+}
+
 /* patch m046. \fill: modulate the isolated event capture in place before any
  * compositor runs, so every downstream copy (echo trails, reflections, the
  * geometric replacement effects and the plain main copy) carries the fill.
@@ -1766,6 +1833,7 @@ CWord::CWord(const STSStyle& style, CStringW str, int ktype, int kstart, int ken
     , m_ktype(ktype), m_kstart(kstart), m_kend(kend), m_kkReveal(-1)
     , m_flipStart(-1), m_flipDurCS(0), m_flipDir(0)
     , m_cfadeStart(-1), m_cfadeDurCS(0), m_cfadeMode(0)
+    , m_writeStart(-1), m_writeDurCS(0), m_writeDir(0)
     , m_flipApplied(false), m_cfadeApplied(false)
     , m_scalex(scalex), m_scaley(scaley)
     , m_fDrawn(false), m_p(INT_MAX, INT_MAX)
@@ -2703,6 +2771,52 @@ static inline void ApplyFlipToWord(CWord* w, int timeMs)
  * fades each character in, mode 1 fades out; dir 0 sweeps left-to-right,
  * 1 right-to-left (reversal applied at parse time). Alpha mutation scales
  * every layer once per frame. */
+/* patch m047. write-on clip guard: narrows clipRect to the wiped fraction of
+ * the current character box and restores it on every exit path (including
+ * continue) so the per-word clip never leaks into subsequent words. */
+struct WriteClipGuard
+{
+    CRect& r;
+    CRect saved;
+    bool mod;
+    WriteClipGuard(CRect& cr) : r(cr), saved(cr), mod(false) {}
+    ~WriteClipGuard() { if(mod) r = saved; }
+};
+static inline void ApplyWriteClip(CWord* w, CPoint p, int lineAscent, int lineDescent,
+                                  int timeMs, WriteClipGuard& g)
+{
+    if(w->m_writeStart < 0) return;
+    const double el = (double)timeMs - (double)w->m_writeStart;
+    const double wdur = w->m_writeDurCS * 10.0;
+    if(wdur <= 0 || el >= wdur) return; /* fully written: no clip */
+    const double prog = el / wdur;
+    /* pen position p is eighth-pixels; the character advance box approximates
+     * the wipe span (geometric mutations shift ink slightly, accepted). */
+    const double cx0 = p.x / 8.0;
+    const double cw = (w->m_width > 0 ? w->m_width : 8) / 8.0;
+    const double cy0 = (p.y - lineAscent) / 8.0;
+    const double chh = (lineAscent + lineDescent) / 8.0;
+    if(w->m_writeDir == 1)
+    {
+        const int fx = (int)(cx0 + cw - prog * cw);
+        if(g.r.left < fx) { g.r.left = fx; g.mod = true; }
+    }
+    else if(w->m_writeDir == 2)
+    {
+        const int fy = (int)(cy0 + prog * chh) + 1;
+        if(g.r.bottom > fy) { g.r.bottom = fy; g.mod = true; }
+    }
+    else if(w->m_writeDir == 3)
+    {
+        const int fy = (int)(cy0 + chh - prog * chh);
+        if(g.r.top < fy) { g.r.top = fy; g.mod = true; }
+    }
+    else
+    {
+        const int fx = (int)(cx0 + prog * cw) + 1;
+        if(g.r.right > fx) { g.r.right = fx; g.mod = true; }
+    }
+}
 static inline void ApplyCfadeToWord(CWord* w, int timeMs)
 {
     if(w->m_cfadeStart < 0 || w->m_cfadeDurCS <= 0) return;
@@ -2982,6 +3096,11 @@ CRect CLine::PaintShadow(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPo
 #ifdef _VSMOD // patch m029. typewriter text
         if(time < w->m_kkReveal) continue; // m_kkReveal is -1 unless \kk controls this word
 #endif
+#ifdef _VSMOD // patch m047. write-on cascade
+        if(w->m_writeStart >= 0 && time < w->m_writeStart) continue; /* hidden chars are a trailing suffix, mirroring \kk */
+        WriteClipGuard wrguard(clipRect);
+        ApplyWriteClip(w, p, m_ascent, m_descent, time, wrguard);
+#endif
 #ifdef _VSMOD // patch m044. per-char flip/fade animation
         /* alpha/angle mutations must precede the per-word colour computation
          * at the top of the loop: paint consumes sw[] colours baked before
@@ -3182,6 +3301,11 @@ CRect CLine::PaintOutline(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CP
 #ifdef _VSMOD // patch m029. typewriter text
         if(time < w->m_kkReveal) continue; // m_kkReveal is -1 unless \kk controls this word
 #endif
+#ifdef _VSMOD // patch m047. write-on cascade
+        if(w->m_writeStart >= 0 && time < w->m_writeStart) continue; /* hidden chars are a trailing suffix, mirroring \kk */
+        WriteClipGuard wrguard(clipRect);
+        ApplyWriteClip(w, p, m_ascent, m_descent, time, wrguard);
+#endif
 #ifdef _VSMOD // patch m044. per-char flip/fade animation
         /* alpha/angle mutations must precede the per-word colour computation
          * at the top of the loop: paint consumes sw[] colours baked before
@@ -3335,6 +3459,11 @@ CRect CLine::PaintBody(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPoin
         if(w->m_fLineBreak) return(bbox); // should not happen since this class is just a line of text without any breaks
 #ifdef _VSMOD // patch m029. typewriter text
         if(time < w->m_kkReveal) continue; // m_kkReveal is -1 unless \kk controls this word
+#endif
+#ifdef _VSMOD // patch m047. write-on cascade
+        if(w->m_writeStart >= 0 && time < w->m_writeStart) continue; /* hidden chars are a trailing suffix, mirroring \kk */
+        WriteClipGuard wrguard(clipRect);
+        ApplyWriteClip(w, p, m_ascent, m_descent, time, wrguard);
 #endif
 #ifdef _VSMOD // patch m044. per-char flip/fade animation
         /* alpha/angle mutations must precede the per-word colour computation
@@ -3550,6 +3679,12 @@ CSubtitle::CSubtitle()
     m_fillSpeed = 0;
     m_fillFeather = 0;
     m_fillColor = 0;
+    m_eraseProg = 0;
+    m_eraseDir = 0;
+    m_eraseSpeed = 0;
+    m_eraseSize = 6;
+    m_eraseFeather = 2;
+    m_eraseSeed = 0;
     m_assembleAmount = 0;
     m_assembleSeed = 0;
     m_assembleSize = 16;
@@ -4157,7 +4292,7 @@ void CRenderedTextSubtitle::ParseString(CSubtitle* sub, CStringW str, STSStyle& 
             /* Arc layout rotates each glyph independently, which only makes
              * sense for single-character words: split the run. Kerning and
              * ligatures are lost (documented); CJK text is unaffected. */
-            if(style.mod_arcRadius != 0 || style.mod_waveAmp != 0 || m_kkCount > 0 || style.mod_pathEnabled || style.mod_cylRadius != 0 || m_flipOn || m_cfadeOn)
+            if(style.mod_arcRadius != 0 || style.mod_waveAmp != 0 || m_kkCount > 0 || style.mod_pathEnabled || style.mod_cylRadius != 0 || m_flipOn || m_cfadeOn || m_writeOn)
             {
                 for(int k = i; k < j; k++)
                 {
@@ -4199,6 +4334,13 @@ void CRenderedTextSubtitle::ParseString(CSubtitle* sub, CStringW str, STSStyle& 
                             w->m_cfadeMode = m_cfadeMode;
                             m_cfadeIndex++;
                             cfadeWords.push_back(w);
+                        }
+                        if(m_writeOn)
+                        {
+                            w->m_writeStart = m_writeIndex * m_writeStagger * 10;
+                            w->m_writeDurCS = m_writeDur;
+                            w->m_writeDir = m_writeDir;
+                            m_writeIndex++;
                         }
 #endif
                         sub->m_words.AddTail(w);
@@ -4253,6 +4395,13 @@ void CRenderedTextSubtitle::ParseString(CSubtitle* sub, CStringW str, STSStyle& 
                     w->m_cfadeMode = m_cfadeMode;
                     m_cfadeIndex++;
                     cfadeWords.push_back(w);
+                }
+                if(m_writeOn)
+                {
+                    w->m_writeStart = m_writeIndex * m_writeStagger * 10;
+                    w->m_writeDurCS = m_writeDur;
+                    w->m_writeDir = m_writeDir;
+                    m_writeIndex++;
                 }
 #endif
                 sub->m_words.AddTail(w);
@@ -6103,6 +6252,77 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
 #endif
         }
+        else if(cmd == L"write")
+        {
+#ifdef _VSMOD // patch m047. per-char write-on
+            /* \write([dur[,stagger[,dir]]]): characters wipe in one at a time
+             * in writing order, each along dir 0 L-to-R / 1 R-to-L / 2 T-to-B /
+             * 3 B-to-T. dur per-character wipe centiseconds (default 15),
+             * stagger inter-character delay cs (default 12). \write(0) disables. */
+            if(params.GetCount() == 0)
+            {
+                m_writeOn = 1;
+                m_writeDur = 15; m_writeStagger = 12; m_writeDir = 0;
+            }
+            else
+            {
+                const int dur = (int)vsfm::WcsToD(params[0], NULL);
+                m_writeDur = dur;
+                if(params.GetCount() > 1) m_writeStagger = (int)vsfm::WcsToD(params[1], NULL);
+                if(params.GetCount() > 2) m_writeDir = (int)vsfm::WcsToD(params[2], NULL);
+                if(m_writeStagger < 0) m_writeStagger = 0;
+                if(m_writeDir < 0) m_writeDir = 0;
+                if(m_writeDir > 3) m_writeDir = 3;
+                m_writeOn = dur > 0 ? 1 : 0;
+            }
+            if(sub && m_writeOn)
+                sub->m_fAnimated = true; /* per-frame reparse: write timing needs fresh words like \kk guards */
+#endif
+        }
+        else if(cmd == L"erase")
+        {
+#ifdef _VSMOD // patch m047. noise-edge eraser
+            /* \erase([prog[,dir[,speed[,size[,feather[,seed]]]]]]): percent
+             * erased (0 intact, 100 gone); dir travel 0 L-to-R / 1 R-to-L /
+             * 2 T-to-B / 3 B-to-T; speed auto percent/second (0 = static);
+             * size noise block px (edge roughness); feather soft edge px;
+             * seed noise variation. Bare \erase = auto-erase at 25%/s.
+             * \erase(0) disables. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_eraseProg = 0;
+                style.mod_eraseDir = 0;
+                style.mod_eraseSpeed = 25;
+                style.mod_eraseSize = 6;
+                style.mod_eraseFeather = 2;
+                style.mod_eraseSeed = 0;
+            }
+            else
+            {
+                const double prog = vsfm::WcsToD(params[0], NULL);
+                const double dir = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 0.0;
+                const double speed = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 0.0;
+                const double size = params.GetCount() > 3 ? vsfm::WcsToD(params[3], NULL) : 6.0;
+                const double feather = params.GetCount() > 4 ? vsfm::WcsToD(params[4], NULL) : 2.0;
+                const double seed = params.GetCount() > 5 ? vsfm::WcsToD(params[5], NULL) : 0.0;
+                style.mod_eraseProg = CalcAnimation(prog, style.mod_eraseProg, fAnimate);
+                style.mod_eraseDir = dir < 0 ? 0 : dir > 3 ? 3 : dir;
+                style.mod_eraseSpeed = CalcAnimation(speed, style.mod_eraseSpeed, fAnimate);
+                style.mod_eraseSize = size < 1 ? 1 : size > 64 ? 64 : size;
+                style.mod_eraseFeather = CalcAnimation(feather, style.mod_eraseFeather, fAnimate);
+                style.mod_eraseSeed = seed;
+            }
+            if(sub)
+            {
+                sub->m_eraseProg = style.mod_eraseProg;
+                sub->m_eraseDir = style.mod_eraseDir;
+                sub->m_eraseSpeed = style.mod_eraseSpeed;
+                sub->m_eraseSize = style.mod_eraseSize;
+                sub->m_eraseFeather = style.mod_eraseFeather;
+                sub->m_eraseSeed = style.mod_eraseSeed;
+            }
+#endif
+        }
         else if(cmd == L"fill")
         {
 #ifdef _VSMOD // patch m046. directional fill
@@ -7191,8 +7411,14 @@ CSubtitle* CRenderedTextSubtitle::GetSubtitle(int entry)
     m_ktype = m_kstart = m_kend = 0;
     m_kkCount = m_kkIndex = 0;
     m_flipOn = m_flipIndex = 0;
+        m_writeIndex = 0;
     m_flipDur = 30; m_flipStagger = 15; m_flipDir = 0;
     m_cfadeOn = m_cfadeIndex = 0;
+        m_writeOn = 0;
+        m_writeDur = 15;
+        m_writeStagger = 12;
+        m_writeDir = 0;
+        m_writeIndex = 0;
     m_cfadeDur = 25; m_cfadeStagger = 12; m_cfadeMode = 0; m_cfadeDir = 0;
     m_nPolygon = 0;
     m_polygonBaselineOffset = 0;
@@ -7491,7 +7717,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0))
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0))
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -8331,7 +8557,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0)) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0)) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -8346,6 +8572,18 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                 ModulateFillCanvas(evtPixels, spd.w, spd.h, localBBox, eff,
                                    (int)(s->m_fillDir + 0.5), (int)(s->m_fillMode + 0.5),
                                    s->m_fillFeather, s->m_fillColor);
+            }
+            if(s->m_eraseProg > 0 || s->m_eraseSpeed != 0)
+            {
+                /* patch m047. erase modulates the captured event in place. */
+                double eff = s->m_eraseProg;
+                if(s->m_eraseSpeed != 0)
+                    eff += s->m_eraseSpeed * ((double)m_time / 1000.0);
+                if(eff < 0) eff = 0;
+                if(eff > 100) eff = 100;
+                ModulateEraseCanvas(evtPixels, spd.w, spd.h, localBBox, eff,
+                                    (int)(s->m_eraseDir + 0.5), s->m_eraseSize,
+                                    s->m_eraseFeather, 0x3d17u + (unsigned int)(s->m_eraseSeed + 0.5));
             }
             double powers[33];
             powers[0] = 1.0;

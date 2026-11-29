@@ -338,6 +338,12 @@ public:
     double      mod_fillMode;
     double      mod_fillSpeed;
     double      mod_fillFeather;
+    double      mod_eraseProg;
+    double      mod_eraseDir;
+    double      mod_eraseSpeed;
+    double      mod_eraseSize;
+    double      mod_eraseFeather;
+    double      mod_eraseSeed;
     double      mod_assembleAmount;
     double      mod_assembleSeed;
     double      mod_assembleSize;
