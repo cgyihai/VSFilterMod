@@ -326,6 +326,7 @@ public:
     double      mod_furSpeed;
     double      mod_tearAmount;
     double      mod_tearSeed;
+    double      mod_tearCount;
     double      mod_dissolveAmount;
     double      mod_dissolveSeed;
     double      mod_dissolveSize;
@@ -343,6 +344,8 @@ public:
     double mod_wavePhase;
     double mod_extrudeDepth;
     double mod_extrudeAngle;
+    double mod_extrudeColor;
+    double mod_extrudeFade;
     double mod_echoCount;
     double mod_echoDx;
     double mod_echoDy;

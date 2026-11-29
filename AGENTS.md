@@ -581,6 +581,20 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
   统一宽度再比。
 - 九批路线图全部完成：m030-m039，跨树 v1.22-v1.31，Windows v2.23-v2.32。
 
+## patch m041: extrude 颜色/渐变 + tear 多缝（v1.33.0 / Windows v2.34.0）
+
+- `\extrude(depth[,angle[,color[,fade]]])`：color 独立挤出色（默认 -1=阴影色），
+  fade 远端亮度百分比渐变；` \tear([amount[,seed[,count]]])`：count 条噪缝
+  切 count+1 片。
+- **BDN PNG 输出字节序是 R,G,B,A**（byte0=红）——与内部帧格式
+  （byte0=蓝）不同！渲染探针/测试断言取像素通道时必须用 byte0 当红。
+  本次 extrude 红色测试假失败根因就是断言查了 byte2；目视验证才是真值。
+- **内部颜色管线实证结论**：ASS 十六进制整数即 COLORREF（byte0=红），
+  revcolor 转成帧序供 sw 使用——extrude 自定义色与阴影色同路径即一致，
+  不需要 mgrad/vc 的 RGB 反转（那是 vc 角色存储的独立惯例，勿混淆）。
+- 多缝撕裂几何：缝在源空间等距+噪声抖动，piece i 显示区间
+  [seam[i-1]+shift[i], seam[i]+shift[i])，shift 随 i 单调递增自然张开缝隙。
+
 ## patch m040: 特效质量与性能审计（v1.32.0 / Windows v2.33.0.0，已完成）
 
 - **glitch 反向采集重写**：前向散射留空洞（墨移走后原位置露底），反向采集

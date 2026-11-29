@@ -263,7 +263,7 @@ Dialogue: 2,...,{\pos(320,180)\1vc(...)\rgrad1}WWWWW  그라디언트는 TEXT �
 회귀 테스트 tests/matte.py는 포함, 반전, 레이어 오프셋, 숨김, 문법 변형을
 다룹니다.
 
-### `\extrude(depth[,angle])` — 입체 돌출
+### `\extrude(depth[,angle[,color[,fade]]])` — 입체 돌출
 
 돌출 방향을 따라 1px 간격으로 섀도 색상 사본을 그려(기본값은 화면 좌표
 45도) 실체 측면을 형성합니다. 색상/불투명도는 섀도 스타일(`\4c`/`\4a`)에서

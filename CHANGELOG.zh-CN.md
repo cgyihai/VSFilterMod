@@ -2,7 +2,19 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.33.0
+
+### 特效标签增强
+
+- \extrude(depth[,angle[,color[,fade]]]) —— 挤出颜色独立于阴影色：
+  color 为 ASS 十六进制覆盖（默认 -1 = 阴影色），fade 为远端亮度百分比
+  （贴体 100% 渐暗至远端 fade%）——经典 3D 侧面明暗。angle 方向调整
+  （角度制，0=右，90=下）本已存在。
+- \tear([amount[,seed[,count]]]) —— count（1-8，默认 1）条锯齿噪缝
+  把事件切成 count+1 片扇形分离；原先的居中单缝即 count=1。
+
 ## 1.32.0
+
 
 ### 特效质量与性能审计
 

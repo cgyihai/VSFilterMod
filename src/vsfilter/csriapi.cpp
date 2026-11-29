@@ -498,8 +498,8 @@ CSRIAPI const char *csri_typesub_tags_json(void)
     },
     {
       "name": "tear",
-      "signature": "\\tear([amount[,seed]])",
-      "help": "纸片撕裂：锯齿噪缝分成两片分离 amount 像素，0 闭合，t 可动画"
+      "signature": "\\tear([amount[,seed[,count]]])",
+      "help": "纸片撕裂：count 条锯齿噪缝切成 count+1 片扇形分离 amount 像素，0 闭合，t 可动画"
     },
     {
       "name": "dissolve",
@@ -659,8 +659,8 @@ CSRIAPI const char *csri_typesub_tags_json(void)
     },
     {
       "name": "extrude",
-      "signature": "\\extrude(depth[,angle])",
-      "help": "立体挤出；阴影色副本沿方向逐像素层叠，\\extrude0 关闭"
+      "signature": "\\extrude(depth[,angle[,color[,fade]]])",
+      "help": "立体挤出：angle 方向可调，color 独立挤出色（默认阴影色），fade 远端亮度百分比渐变"
     },
     {
       "name": "echo",

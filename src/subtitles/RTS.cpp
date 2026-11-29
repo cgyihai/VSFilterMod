@@ -423,39 +423,68 @@ static void CompositeMeshCanvas(const std::vector<unsigned int>& scratch, SubPic
  * noise-driven piece decomposition. All are \t-animatable amount parameters:
  * the user controls the timing, the renderer evaluates the geometry. */
 
-/* \tear: paper tear along a jagged vertical seam. The seam x position
- * oscillates around the bbox center by value noise (amplitude width/8).
- * Left piece shifts -amount/2, right piece +amount/2 (Q8 fractional via
- * backward gather): dst left of seam-amount/2 pulls from x+amount/2 (the
- * left piece moved left), dst right of seam+amount/2 pulls x-amount/2,
- * the strip in between is the opened gap. */
+/* \tear: paper tear along jagged vertical seams. count seams sit at even
+ * horizontal positions across the bbox, each jittered by value noise
+ * (amplitude width/8 of the piece span, coherence lattice 5). The pieces
+ * fan apart: seam gaps are amount/count each so the outermost pieces
+ * separate by amount in total — piece i shifts (i - count/2)*amount/count
+ * with count=1 reproducing the classic single-seam +/-amount/2. Display
+ * intervals never overlap because shifts are monotonic in piece index;
+ * backward gather walks the seam list per row. */
 static void CompositeTearCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
-                                const CRect& bbox, double amount, unsigned int seed)
+                                const CRect& bbox, double amount, unsigned int seed, int count)
 {
     if(bbox.IsRectEmpty() || amount == 0) return;
-    const int cx = (int)((bbox.left + bbox.right) / 2);
+    if(count < 1) count = 1;
+    if(count > 8) count = 8;
     const int bw = (int)(bbox.right - bbox.left);
-    const int noiseW = bw / 8 > 2 ? bw / 8 : 2;
-    const int halfq8 = (int)floor(amount * 128.0 + 0.5); /* amount/2 in Q8 */
     const int margin = (int)(amount < 0 ? -amount : amount) / 2 + 2;
     const int left = (std::max)(0, (int)bbox.left - margin);
     const int right = (std::min)((int)spd.w, (int)bbox.right + margin);
     const int top = (std::max)(0, (int)bbox.top);
     const int bottom = (std::min)((int)spd.h, (int)bbox.bottom);
-    const int halfpx = (int)(amount / 2.0 + 0.5);
+    /* piece i shift in Q8: (i - count/2) * amount/count * 256 */
+    int shiftq8[9];
+    for(int i = 0; i <= count; i++)
+        shiftq8[i] = (int)floor((i - count / 2.0) * amount / count * 256.0 + 0.5);
+    const int halfq8_0 = shiftq8[0] < 0 ? -shiftq8[0] : shiftq8[0];
+    (void)halfq8_0;
     for(int y = top; y < bottom; y++)
     {
-        /* seam in source space: center + value noise in +/- noiseW */
-        const int nv = vn_value(cx / 4, y, 5, seed) - 128;
-        const int seam = cx + nv * noiseW / 128;
+        /* seam positions in source space: even spacing + noise jitter.
+         * seam i (0..count-1) separates piece i from piece i+1. */
+        int seams[8];
+        for(int i = 0; i < count; i++)
+        {
+            const int bx = (int)bbox.left + (int)((long long)bw * (i + 1) / (count + 1));
+            const int span = bw / (count + 1);
+            const int noiseW = span / 8 > 2 ? span / 8 : 2;
+            const int nv = vn_value(bx / 4 + i * 37, y, 5, seed + (unsigned int)i * 911u) - 128;
+            seams[i] = bx + nv * noiseW / 128;
+        }
         unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        const int yq8 = y << 8;
         for(int x = left; x < right; x++)
         {
-            int srcq8;
-            if(x < seam - halfpx) srcq8 = (x << 8) + halfq8;       /* left piece moved left */
-            else if(x >= seam + halfpx) srcq8 = (x << 8) - halfq8; /* right piece moved right */
-            else continue; /* the opened gap */
-            const unsigned int spx = GatherBilinear(scratch, spd.w, spd.h, srcq8, y << 8);
+            /* find the piece whose display interval covers x: piece i spans
+             * source [seam[i-1], seam[i]) shifted by shiftq8[i]. boundary
+             * sentinels: seam[-1] = -inf, seam[count] = +inf. */
+            int piece = -1;
+            int srcq8 = 0;
+            for(int i = 0; i <= count; i++)
+            {
+                const int lo = (i == 0 ? left - (1 << 20) : ((seams[i - 1] << 8) + shiftq8[i]));
+                const int hi = (i == count ? (1 << 20) : ((seams[i] << 8) + shiftq8[i]));
+                const int xq8 = x << 8;
+                if(xq8 >= lo && xq8 < hi)
+                {
+                    piece = i;
+                    srcq8 = xq8 - shiftq8[i];
+                    break;
+                }
+            }
+            if(piece < 0) continue; /* the opened gap */
+            const unsigned int spx = GatherBilinear(scratch, spd.w, spd.h, srcq8, yq8);
             OverPixel(drow, x, spx);
         }
     }
@@ -2689,19 +2718,43 @@ CRect CLine::PaintShadow(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPo
                 const int depth = (int)(w->m_style.mod_extrudeDepth + 0.5);
                 const int bx = x - (int)(w->m_style.shadowDepthX + 0.5);
                 const int by = y - (int)(w->m_style.shadowDepthY + 0.5);
+                /* patch m041. extrude colour/gradient: the base colour is the
+                 * custom override when set (>= 0) else the shadow colour, in
+                 * COLORREF space. The fade parameter scales brightness from
+                 * 100% at the body end down to fade% at the far end — the
+                 * classic shaded 3D side. */
+                const bool customCol = w->m_style.mod_extrudeColor >= 0;
+                const COLORREF baseCref = customCol ? (COLORREF)(DWORD)w->m_style.mod_extrudeColor
+                                                    : w->m_style.colors[3];
+                const int fadePct = (int)(w->m_style.mod_extrudeFade + 0.5);
+                const int baseR = baseCref & 0xff;
+                const int baseG = (baseCref >> 8) & 0xff;
+                const int baseB = (baseCref >> 16) & 0xff;
                 for(int ei = depth; ei >= 1; ei--)
                 {
                     const int ex = bx + (int)floor(ecx * ei + 0.5);
                     const int ey = by + (int)floor(ecy * ei + 0.5);
+                    DWORD swx[6] = {shadow, 0xffffffff};
+                    if(customCol || fadePct < 100)
+                    {
+                        /* ei = 1 is nearest the body (100%), ei = depth the
+                         * far end (fade%). */
+                        const double nearFrac = depth > 1 ? (double)(ei - 1) / (double)(depth - 1) : 0.0;
+                        const int bright = 100 - (int)((100 - fadePct) * nearFrac + 0.5);
+                        COLORREF scaled = ((baseR * bright / 100))
+                                        | ((baseG * bright / 100) << 8)
+                                        | ((baseB * bright / 100) << 16);
+                        swx[0] = revcolor(scaled) | (shadow & 0xff000000);
+                    }
                     if(w->m_style.borderStyle == 0)
                     {
-                        bbox |= w->Draw(spd, clipRect, pAlphaMask, ex, ey, sw,
+                        bbox |= w->Draw(spd, clipRect, pAlphaMask, ex, ey, swx,
                                         w->m_ktype > 0 || w->m_style.alpha[0] < 0xff,
                                         (w->m_style.outlineWidthX + w->m_style.outlineWidthY > 0) && !(w->m_ktype == 2 && time < w->m_kstart), 3, w->m_style.mod_grad, mod_vc);
                     }
                     else if(w->m_style.borderStyle == 1 && w->m_pOpaqueBox)
                     {
-                        bbox |= w->m_pOpaqueBox->Draw(spd, clipRect, pAlphaMask, ex, ey, sw, true, false, 3, w->m_style.mod_grad, mod_vc);
+                        bbox |= w->m_pOpaqueBox->Draw(spd, clipRect, pAlphaMask, ex, ey, swx, true, false, 3, w->m_style.mod_grad, mod_vc);
                     }
                 }
             }
@@ -3093,6 +3146,7 @@ CSubtitle::CSubtitle()
     m_furSpeed = 8;
     m_tearAmount = 0;
     m_tearSeed = 0;
+    m_tearCount = 1;
     m_dissolveAmount = 0;
     m_dissolveSeed = 0;
     m_dissolveSize = 4;
@@ -5458,27 +5512,34 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         else if(cmd == L"tear")
         {
 #ifdef _VSMOD // patch m038. tear
-            /* \tear(amount[,seed]): paper tear along a jagged vertical seam,
-             * pieces separate amount output pixels (bare = 20, 0 closes the
+            /* \tear(amount[,seed[,count]]): paper tear along jagged vertical
+             * seams — count seams (default 1, clamp 1-8) at even positions cut
+             * the event into count+1 pieces that fan apart, the outermost
+             * separating by amount output pixels (bare = 20, 0 closes the
              * tear). \t-animatable. */
             if(params.GetCount() == 0)
             {
                 style.mod_tearAmount = 20;
                 style.mod_tearSeed = 0;
+                style.mod_tearCount = 1;
             }
             else
             {
                 const double amount = vsfm::WcsToD(params[0], NULL);
                 const double seed = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 0.0;
+                const double count = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 1.0;
                 double na = CalcAnimation(amount, style.mod_tearAmount, fAnimate);
                 const double ns = CalcAnimation(seed, style.mod_tearSeed, fAnimate);
+                const double nc = CalcAnimation(count, style.mod_tearCount, fAnimate);
                 style.mod_tearAmount = na > 128 ? 128 : na < -128 ? -128 : na;
                 style.mod_tearSeed = ns;
+                style.mod_tearCount = nc < 1 ? 1 : nc > 8 ? 8 : nc;
             }
             if(sub)
             {
                 sub->m_tearAmount = style.mod_tearAmount;
                 sub->m_tearSeed = style.mod_tearSeed;
+                sub->m_tearCount = style.mod_tearCount;
             }
 #endif
         }
@@ -5688,9 +5749,12 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         }
 #endif
 #ifdef _VSMOD // patch m019. extrude
-        /* \extrude(depth[,angle]): 3D extrusion -- depth output pixels of
-         * shadow-colour copies at 1px steps along angle (degrees, screen
-         * coords: 0 = right, 90 = down). \extrude0 disables. */
+        /* \extrude(depth[,angle[,color[,fade]]]): 3D extrusion -- depth
+         * output pixels of copies at 1px steps along angle (degrees, screen
+         * coords: 0 = right, 90 = down). color overrides the extrusion
+         * colour (&HBBGGRR ASS hex, default shadow colour); fade is the
+         * brightness percent at the far end (default 100 = uniform) so the
+         * extrusion shades darker with depth. \extrude0 disables. */
         else if(cmd == L"extrude")
         {
             if(params.GetCount() > 0)
@@ -5701,11 +5765,29 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 const double na = CalcAnimation(angle, style.mod_extrudeAngle, fAnimate);
                 style.mod_extrudeDepth = !(nd > 0) ? 0 : nd > 256 ? 256 : nd;
                 style.mod_extrudeAngle = na;
+                /* omitted optional params revert to defaults (bevel/mblur
+                 * convention): no colour override, uniform brightness. */
+                if(params.GetCount() > 2)
+                {
+                    const DWORD xc = vsfm::WcsToL(params[2].Trim(L"&H"), NULL, 16);
+                    style.mod_extrudeColor = (double)(xc & 0xffffff);
+                }
+                else
+                    style.mod_extrudeColor = -1;
+                if(params.GetCount() > 3)
+                {
+                    const double fade = vsfm::WcsToD(params[3], NULL);
+                    style.mod_extrudeFade = fade < 0 ? 0 : fade > 100 ? 100 : fade;
+                }
+                else
+                    style.mod_extrudeFade = 100;
             }
             else
             {
                 style.mod_extrudeDepth = org.mod_extrudeDepth;
                 style.mod_extrudeAngle = org.mod_extrudeAngle;
+                style.mod_extrudeColor = org.mod_extrudeColor;
+                style.mod_extrudeFade = org.mod_extrudeFade;
             }
         }
 #endif
@@ -7714,7 +7796,8 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             {
                 /* patch m038. tear replaces the main copy. */
                 CompositeTearCanvas(evtPixels, spd, localBBox, s->m_tearAmount,
-                                    0x5150u + (unsigned int)(s->m_tearSeed + 0.5));
+                                    0x5150u + (unsigned int)(s->m_tearSeed + 0.5),
+                                    (int)(s->m_tearCount + 0.5));
                 const int margin = (int)(s->m_tearAmount < 0 ? -s->m_tearAmount : s->m_tearAmount) / 2 + 2;
                 CRect clipped(localBBox);
                 clipped.left -= margin; clipped.right += margin;

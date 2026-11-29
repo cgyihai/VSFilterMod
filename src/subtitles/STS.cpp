@@ -3346,6 +3346,7 @@ void STSStyle::SetDefault()
     mod_furSpeed = 0;
     mod_tearAmount = 0;
     mod_tearSeed = 0;
+    mod_tearCount = 1;
     mod_dissolveAmount = 0;
     mod_dissolveSeed = 0;
     mod_dissolveSize = 4;
@@ -3363,6 +3364,8 @@ void STSStyle::SetDefault()
     mod_wavePhase = 0;
     mod_extrudeDepth = 0;
     mod_extrudeAngle = 45;
+    mod_extrudeColor = -1;
+    mod_extrudeFade = 100;
     mod_echoCount = 0;
     mod_reflectStrength = 0;
     mod_reflectGap = 2;
@@ -3445,6 +3448,7 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_furSpeed == s.mod_furSpeed
            && mod_tearAmount == s.mod_tearAmount
            && mod_tearSeed == s.mod_tearSeed
+           && mod_tearCount == s.mod_tearCount
            && mod_dissolveAmount == s.mod_dissolveAmount
            && mod_dissolveSeed == s.mod_dissolveSeed
            && mod_dissolveSize == s.mod_dissolveSize
@@ -3462,6 +3466,8 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_wavePhase == s.mod_wavePhase
            && mod_extrudeDepth == s.mod_extrudeDepth
            && mod_extrudeAngle == s.mod_extrudeAngle
+           && mod_extrudeColor == s.mod_extrudeColor
+           && mod_extrudeFade == s.mod_extrudeFade
            && mod_echoCount == s.mod_echoCount
            && mod_reflectStrength == s.mod_reflectStrength
            && mod_reflectGap == s.mod_reflectGap
@@ -3569,6 +3575,7 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_furSpeed = s.mod_furSpeed;
     mod_tearAmount = s.mod_tearAmount;
     mod_tearSeed = s.mod_tearSeed;
+    mod_tearCount = s.mod_tearCount;
     mod_dissolveAmount = s.mod_dissolveAmount;
     mod_dissolveSeed = s.mod_dissolveSeed;
     mod_dissolveSize = s.mod_dissolveSize;
@@ -3586,6 +3593,8 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_wavePhase = s.mod_wavePhase;
     mod_extrudeDepth = s.mod_extrudeDepth;
     mod_extrudeAngle = s.mod_extrudeAngle;
+    mod_extrudeColor = s.mod_extrudeColor;
+    mod_extrudeFade = s.mod_extrudeFade;
     mod_echoCount = s.mod_echoCount;
     mod_reflectStrength = s.mod_reflectStrength;
     mod_reflectGap = s.mod_reflectGap;

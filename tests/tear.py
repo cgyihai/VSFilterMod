@@ -169,6 +169,31 @@ def main():
     ink_a0 = inkcount(rowsA0, w4, h4)
     check(ink_a0 > ink_f * 0.9, "assemble(0): not gathered (%.0f vs %.0f)" % (ink_a0, ink_f))
 
+    # --- multi-seam tear: count=3 cuts the event into four pieces with
+    # three gap bands. count=1 reproduces the single-seam behaviour.
+    try:
+        ptear3 = render(renderer, fontdir, workdir, "tr-tear3", head + bs + "tear(30,0,3)}ABCDEFGH")
+    except RuntimeError as exc:
+        print("FAIL: %s" % exc)
+        return 1
+    w, h, rows3 = decode_png(ptear3[0])
+    colink3 = [sum(1 for y in range(h) if rows3[y][x * 4 + 3] > 100) for x in range(w)]
+    # count vertical gap columns (columns with zero ink surrounded by inked columns)
+    gaps = 0
+    inkgap = 0
+    x = 2
+    while x < w - 2:
+        if colink3[x] == 0 and colink3[x - 1] == 0:
+            x += 1
+            continue
+        if colink3[x] == 0 and (colink3[x - 1] > 0 or colink3[x - 2] > 0):
+            gaps += 1
+            while x < w - 2 and colink3[x] == 0:
+                x += 1
+        else:
+            x += 1
+    check(gaps >= 2, "tear(3): expected multiple gap bands, found %d" % gaps)
+
     if failures:
         for failure in failures:
             print("FAIL: " + failure)

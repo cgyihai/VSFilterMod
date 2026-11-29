@@ -2,7 +2,21 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.33.0
+
+### Enhanced effect tags
+
+- \extrude(depth[,angle[,color[,fade]]]) -- the extrusion colour is now
+  independent of the shadow colour: `color` is an ASS hex override
+  (default -1 = shadow colour) and `fade` scales brightness from 100% at
+  the body down to `fade` percent at the far end, the classic shaded 3D
+  side. `angle` (degrees, 0 = right, 90 = down) already existed.
+- \tear([amount[,seed[,count]]]) -- `count` (1-8, default 1) jagged
+  noise seams cut the event into count+1 pieces that fan apart; the
+  single-centre-seam behaviour is count=1.
+
 ## 1.32.0
+
 
 ### Effect quality and performance audit
 

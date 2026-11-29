@@ -235,11 +235,13 @@ Dialogue: 2,...,{\pos(320,180)\1vc(...)\rgrad1}WWWWW  渐变只显示在 TEXT �
 
 回归测试 tests/matte.py 覆盖 containment、反向、层偏移、隐藏与语法变体。
 
-### `\extrude(depth[,angle])` — 立体挤出
+### `\extrude(depth[,angle[,color[,fade]]])` — 立体挤出
 
 沿挤出方向以 1px 步长绘制阴影色副本（默认屏幕坐标 45 度），
-形成实心侧面。颜色/透明度取自阴影样式（`\4c`/`\4a`），阴影深度
-为零时也可独立使用。`\extrude0` 关闭；`\t` 动画 depth 与 angle。
+形成实心侧面。`color` 为可选 ASS 十六进制挤出色覆盖（默认 -1 =
+阴影色 `\4c`/`\4a`），`fade`（0-100，默认 100）控制亮度从贴体
+100% 渐暗至远端 fade%——经典 3D 侧面明暗。阴影深度为零时也可
+独立使用。`\extrude0` 关闭；`\t` 动画 depth 与 angle。
 
 ### `\echo(count,dx,dy[,falloff])` — 残影拖尾
 
@@ -296,9 +298,10 @@ count 上限 32。`\echo0` 关闭；`\t` 动画全部参数。事件级：
 半径输出像素（0 = bbox 较小边一半）。透镜外内容恒等不变，amount 支持
 `\t` 动画——动画它即液态缩放转场。
 
-### `\tear([amount[,seed]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — 撕裂/消散/聚散
+### `\tear([amount[,seed[,count]]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — 撕裂/消散/聚散
 
-`\tear` 将事件沿锯齿噪声竖缝分成两片，分离 amount 输出像素（裸标签 = 20，
+`\tear` 将事件沿 count 条锯齿噪声竖缝（1-8，默认 1）切成 count+1 片，
+扇形分离 amount 输出像素（裸标签 = 20，
 `\tear(0)` 闭合裂缝）。`\dissolve` 方块按噪声顺序消失 amount 百分比（裸标签 = 50，
 0 = 完整，size 块边长默认 4 像素）。`\assemble` 将事件碎成网格碎片按噪声向外
 散射至多 amount 输出像素（裸标签 = 60，0 = 完全聚拢，size 碎片边长默认 16）。

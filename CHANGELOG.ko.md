@@ -2,7 +2,20 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | **한국어**
 
+## 1.33.0
+
+### 이펙트 태그 강화
+
+- \extrude(depth[,angle[,color[,fade]]]) —— 압출 색상이 그림자 색에서
+  독립: color는 ASS 16진수 오버라이드(기본 -1 = 그림자 색), fade는 원단
+  밝기 퍼센트(몸체 100%에서 원단 fade%로 감쇠). angle(도, 0=오른쪽,
+  90=아래)은 기존과 동일.
+- \tear([amount[,seed[,count]]]) —— count(1-8, 기본 1)개의 톱니 노이즈
+  이음새로 count+1 조각 분할 후 부채꼴 분리. 기존 중앙 단일 이음새는
+  count=1.
+
 ## 1.32.0
+
 
 ### 이펙트 품질·성능 감사
 

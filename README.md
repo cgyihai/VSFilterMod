@@ -264,7 +264,7 @@ Dialogue: 2,...,{\pos(320,180)\1vc(...)\rgrad1}WWWWW  gradient shows inside TEXT
 The regression suite tests/matte.py pins containment, inversion, layer
 offsets, hiding and the syntax variants.
 
-### `\extrude(depth[,angle])` — 3D extrusion
+### `\extrude(depth[,angle[,color[,fade]]])` — 3D extrusion
 
 Paints shadow-colour copies of each glyph at 1px steps along the
 extrusion direction (default 45 degrees in screen coordinates),
@@ -343,10 +343,11 @@ like a convex lens (bulge), negative pinches towards the centre, 0 disables
 through unchanged and the amount is `\t`-animatable — animate it for
 liquid zoom-in/out transitions.
 
-### `\tear([amount[,seed]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — tear/dissolve/assemble
+### `\tear([amount[,seed[,count]]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — tear/dissolve/assemble
 
-`\tear` splits the event along a jagged vertical noise seam into two
-pieces that separate by `amount` output pixels (bare tag = 20,
+`\tear` splits the event along `count` jagged vertical noise
+seams (1-8, default 1) into count+1 pieces that fan apart by
+`amount` output pixels (bare tag = 20,
 `\tear(0)` closes the tear). `\dissolve` drops blocks in noise order as
 `amount` percent of them vanish (bare tag = 50, 0 = intact, `size` block
 edge default 4 px). `\assemble` shatters the event into a grid of shards

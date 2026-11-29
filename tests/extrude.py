@@ -75,6 +75,43 @@ def run():
     again = render("ex-basic2", "{" + POS + BS + "extrude(20,45)}" + TEXT)
     assert len(again["nonzero"]) == len(ext["nonzero"]), "determinism"
 
+    # 8. custom colour: extrusion pixels carry the override hue. angle 90,
+    # colour &H0000C0 (ASS BBGGRR = red) — pixels below the body should be
+    # red-dominant, not white.
+    col = render("ex-colour", "{" + POS + BS + "extrude(16,90,&H0000C0&,100)}" + TEXT)
+    fx0b, fy0b, fx1b, fy1b = bbox(flat)
+    below = [px for x, y, px in col["nonzero"] if y > fy1b + 2]
+    assert below, "custom colour: no extrusion ink below body"
+    reddominant = sum(1 for px in below if px[0] > px[1] + 40 and px[0] > px[2] + 40)
+    assert reddominant > len(below) * 0.8,         "custom colour: extrusion not red-dominant (%d/%d)" % (reddominant, len(below))
+
+    # 9. fade gradient: far extrusion darker than near. split the below-body
+    # ink into near band (first 5 rows) and far band (last 5 rows), compare
+    # mean red channel of fully opaque pixels.
+    colf = render("ex-fade", "{" + POS + BS + "extrude(16,90,&H0000C0&,25)}" + TEXT)
+    belowf = sorted([(y, px) for x, y, px in colf["nonzero"] if y > fy1b + 2 and px[3] > 200])
+    assert len(belowf) > 20, "fade: too little extrusion ink"
+    ys = [y for y, px in belowf]
+    ymin, ymax = min(ys), max(ys)
+    near = [px[0] for y, px in belowf if y <= ymin + 4]
+    far = [px[0] for y, px in belowf if y >= ymax - 4]
+    assert near and far, "fade: bands empty"
+    mnear = sum(near) / len(near)
+    mfar = sum(far) / len(far)
+    assert mfar < mnear * 0.75,         "fade: far not darker (near %.0f far %.0f)" % (mnear, mfar)
+
+    # 10. uniform default: fade omitted (100) keeps near and far alike.
+    colu = render("ex-uniform", "{" + POS + BS + "extrude(16,90,&H0000C0&)}" + TEXT)
+    belowu = sorted([(y, px) for x, y, px in colu["nonzero"] if y > fy1b + 2 and px[3] > 200])
+    if len(belowu) > 20:
+        ysu = [y for y, px in belowu]
+        nearu = [px[0] for y, px in belowu if y <= min(ysu) + 4]
+        faru = [px[0] for y, px in belowu if y >= max(ysu) - 4]
+        if nearu and faru:
+            mu_n = sum(nearu) / len(nearu)
+            mu_f = sum(faru) / len(faru)
+            assert mu_f > mu_n * 0.6,                 "uniform: far should stay bright (near %.0f far %.0f)" % (mu_n, mu_f)
+
     print("extrude tests passed")
 
 

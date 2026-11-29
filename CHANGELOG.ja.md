@@ -2,7 +2,20 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | **日本語** | [한국어](CHANGELOG.ko.md)
 
+## 1.33.0
+
+### エフェクトタグ強化
+
+- \extrude(depth[,angle[,color[,fade]]]) —— 押出し色がシャドウ色から
+  独立: color は ASS 16進オーバーライド(デフォルト -1 = シャドウ色)、
+  fade は遠端の輝度パーセント(胴体 100% から遠端 fade% へ減衰)。
+  angle(度、0=右、90=下)は既存通り。
+- \tear([amount[,seed[,count]]]) —— count(1-8、デフォルト 1)本の
+  ギザギザノイズ継ぎ目で count+1 片に分割し扇状に分離。従来の中央
+  単一継ぎ目は count=1。
+
 ## 1.32.0
+
 
 ### エフェクト品質・性能監査
 
