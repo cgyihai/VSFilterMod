@@ -3357,6 +3357,12 @@ void STSStyle::SetDefault()
     mod_fillMode = 0;
     mod_fillSpeed = 0;
     mod_fillFeather = 0;
+    mod_eraseProg = 0;
+    mod_eraseDir = 0;
+    mod_eraseSpeed = 0;
+    mod_eraseSize = 6;
+    mod_eraseFeather = 2;
+    mod_eraseSeed = 0;
     mod_assembleAmount = 0;
     mod_assembleSeed = 0;
     mod_assembleSize = 16;
@@ -3473,6 +3479,12 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_fillMode == s.mod_fillMode
            && mod_fillSpeed == s.mod_fillSpeed
            && mod_fillFeather == s.mod_fillFeather
+           && mod_eraseProg == s.mod_eraseProg
+           && mod_eraseDir == s.mod_eraseDir
+           && mod_eraseSpeed == s.mod_eraseSpeed
+           && mod_eraseSize == s.mod_eraseSize
+           && mod_eraseFeather == s.mod_eraseFeather
+           && mod_eraseSeed == s.mod_eraseSeed
            && mod_dissolveSeed == s.mod_dissolveSeed
            && mod_dissolveSize == s.mod_dissolveSize
            && mod_assembleAmount == s.mod_assembleAmount
@@ -3616,6 +3628,12 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_fillMode = s.mod_fillMode;
     mod_fillSpeed = s.mod_fillSpeed;
     mod_fillFeather = s.mod_fillFeather;
+    mod_eraseProg = s.mod_eraseProg;
+    mod_eraseDir = s.mod_eraseDir;
+    mod_eraseSpeed = s.mod_eraseSpeed;
+    mod_eraseSize = s.mod_eraseSize;
+    mod_eraseFeather = s.mod_eraseFeather;
+    mod_eraseSeed = s.mod_eraseSeed;
     mod_dissolveSeed = s.mod_dissolveSeed;
     mod_dissolveSize = s.mod_dissolveSize;
     mod_assembleAmount = s.mod_assembleAmount;
