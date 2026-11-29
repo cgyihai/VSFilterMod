@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.38.0
+
+- **`\tex(type,density,scale,angle,speed,seed)` 程序纹理填充**——岩石/树皮/印章噪声纹理，方向密度尺寸漂移速度可控
+
 ## v1.37.0
 
 - **`\write(dur,stagger,dir)` 逐字书写级联**——文字像书写一样逐字沿方向擦入（垂直方向为近似）

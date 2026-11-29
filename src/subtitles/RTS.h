@@ -261,6 +261,7 @@ public:
     double m_fillProg, m_fillDir, m_fillMode, m_fillSpeed, m_fillFeather;
     COLORREF m_fillColor;
     double m_eraseProg, m_eraseDir, m_eraseSpeed, m_eraseSize, m_eraseFeather, m_eraseSeed;
+    double m_texType, m_texDensity, m_texScale, m_texAngle, m_texSpeed, m_texSeed;
     double m_assembleAmount, m_assembleSeed, m_assembleSize;
     double m_meshAmount, m_meshCx, m_meshCy, m_meshRadius;
     double m_particlesAmount, m_particlesShape, m_particlesSize, m_particlesAngle, m_particlesSpread, m_particlesStagger, m_particlesSizeend, m_particlesFade, m_particlesSeed;

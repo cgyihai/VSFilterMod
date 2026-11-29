@@ -644,6 +644,33 @@ Characters fade in (mode 0, default) or out (mode 1) one at a time, sweeping lef
 {\cfade(25,12,1)}       <- fade out one at a time
 ```
 
+### \tex — Procedural Texture Fill 🆕
+
+Generates procedural noise textures inside the text ink. Three types with
+direction / density / feature size / drift speed / random seed control.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| type | 0-2 | 0 | 0=rock mottling, 1=bark streaks, 2=seal ink |
+| density | 0-100 | 50 | texture depth (0=off) |
+| scale | px | 8 | feature size |
+| angle | deg | 0 | bark grain / drift direction |
+| speed | px/s | 0 | texture drift (0=static) |
+| seed | int | 0 | noise seed variation |
+
+```
+{\tex(0,70,8)}Hello            ← rock texture
+{\tex(1,70,8,90)}              ← vertical bark grain
+{\tex(2,80,10)}                ← seal ink (with dry holes)
+{\tex(0,70,8,0,40)}            ← drifting texture animation
+{\tex(1,60,12,45,20,7)}        ← diagonal drift, seed 7
+```
+
+> Seal type loses opacity in deep valleys (dry-ink holes); rock/bark modulate
+> brightness only.
+
+### \write — Per-Character Write-On 🆕
+
 ### \write — Per-Character Write-On 🆕
 
 Text wipes in one character at a time like handwriting. Each character

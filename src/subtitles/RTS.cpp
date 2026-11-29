@@ -711,6 +711,91 @@ static void CompositeParticlesCanvas(const std::vector<unsigned int>& scratch, S
 
 /* \dissolve: blocks vanish in noise order. amount is the percent dissolved:
  * a block is visible when its noise byte scaled to percent >= amount. */
+/* patch m048. \tex: procedural texture inside the ink. type 0 rock (two-octave
+ * value noise mottling), 1 bark (elongated streaks along angle), 2 seal
+ * (blotchy ink density with dropout holes). density 0-100 scales modulation
+ * depth; scale is the feature size in px (mapped to noise lattice shift);
+ * angle rotates the streak/drift direction; speed drifts the texture in px/s;
+ * seed reseeds the pattern. Only rgb scales (brightness) except seal dropout
+ * which also scales opacity. */
+static void ModulateTexCanvas(std::vector<unsigned int>& canvas, int w, int h,
+                              const CRect& bbox, int type, double density, double scale,
+                              double angle, double speed, double seed, double timeSec)
+{
+    if(bbox.IsRectEmpty() || density <= 0) return;
+    if(density > 100) density = 100;
+    if(scale < 2) scale = 2;
+    const int top = (std::max)(0, (int)bbox.top);
+    const int bottom = (std::min)((int)h, (int)bbox.bottom);
+    const int left = (std::max)(0, (int)bbox.left);
+    const int right = (std::min)((int)w, (int)bbox.right);
+    const unsigned int sd = 0x51abu + (unsigned int)(seed + 0.5) * 131u;
+    /* lattice shift: feature size ~ 2^shift px, clamp scale into [2,64] */
+    int shift = 1;
+    while((1 << (shift + 1)) <= (int)scale && shift < 6) shift++;
+    const double rad = angle * 3.14159265358979323846 / 180.0;
+    const double ca = vsfm::DetCos(rad), sa = vsfm::DetSin(rad);
+    const int dxo = (int)(ca * speed * timeSec);
+    const int dyo = (int)(sa * speed * timeSec);
+    const int d256 = (int)(density * 256.0 / 100.0 + 0.5); /* modulation depth Q8 */
+    for(int y = top; y < bottom; y++)
+    {
+        for(int x = left; x < right; x++)
+        {
+            unsigned int& px = canvas[(size_t)y * w + x];
+            const unsigned int alpha = px >> 24;
+            if(alpha == 0xff) continue; /* fully transparent */
+            int n;
+            if(type == 1)
+            {
+                /* bark: compress the along-angle axis so noise varies slowly
+                 * along the grain and fast across it — streak lines. */
+                const double ux = (x + dxo) * ca + (y + dyo) * sa;
+                const double vx = -(x + dxo) * sa + (y + dyo) * ca;
+                n = vn_value((int)(ux / 6.0), (int)vx, shift, sd);
+                /* blend a second octave for fiber detail */
+                n = (n * 2 + vn_value((int)(ux / 6.0), (int)vx, shift > 0 ? shift - 1 : 0, sd + 77u)) / 3;
+            }
+            else if(type == 2)
+            {
+                /* seal: large blotches dominate, small pores modulate */
+                n = (vn_value(x + dxo, y + dyo, shift, sd) * 2
+                     + vn_value(x + dxo, y + dyo, shift > 1 ? shift - 1 : 0, sd + 31u)) / 3;
+            }
+            else
+            {
+                /* rock: two-octave mottling */
+                n = (vn_value(x + dxo, y + dyo, shift, sd)
+                     + vn_value(x + dxo, y + dyo, shift + 1, sd + 57u) / 2) * 2 / 3;
+            }
+            /* brightness factor: valleys darken by density fraction */
+            const int dark = (255 - n) * d256 / 255; /* 0..256 depth in valleys */
+            int f = 256 - dark / 2; /* keep highlights near intact, deepen valleys half */
+            if(f < 76) f = 76;
+            unsigned int r = (px & 0xff) * f / 256;
+            unsigned int g = ((px >> 8) & 0xff) * f / 256;
+            unsigned int b = ((px >> 16) & 0xff) * f / 256;
+            unsigned int aout = alpha;
+            if(type == 2)
+            {
+                /* seal dropout: deep valleys also lose opacity (dry ink holes) */
+                const int hole = (255 - n) * d256 / 255; /* 0..256 */
+                if(hole > 128)
+                {
+                    const unsigned int opacity = 0xff - alpha;
+                    const unsigned int cut = opacity * (unsigned int)(hole - 128) / 128;
+                    const unsigned int so = opacity > cut ? opacity - cut : 0;
+                    aout = 0xff - so;
+                    r = r * so / (opacity ? opacity : 1);
+                    g = g * so / (opacity ? opacity : 1);
+                    b = b * so / (opacity ? opacity : 1);
+                }
+            }
+            px = (aout << 24) | (b << 16) | (g << 8) | r;
+        }
+    }
+}
+
 /* patch m047. \erase: noise-edge eraser. prog percent erased; the front is
  * perturbed by block noise so the edge looks rubbed rather than machined.
  * Erased pixels scale to zero opacity; dir is the travel direction of the
@@ -3679,6 +3764,12 @@ CSubtitle::CSubtitle()
     m_fillSpeed = 0;
     m_fillFeather = 0;
     m_fillColor = 0;
+    m_texType = 0;
+    m_texDensity = 0;
+    m_texScale = 8;
+    m_texAngle = 0;
+    m_texSpeed = 0;
+    m_texSeed = 0;
     m_eraseProg = 0;
     m_eraseDir = 0;
     m_eraseSpeed = 0;
@@ -6279,6 +6370,52 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 sub->m_fAnimated = true; /* per-frame reparse: write timing needs fresh words like \kk guards */
 #endif
         }
+        else if(cmd == L"tex")
+        {
+#ifdef _VSMOD // patch m048. procedural texture
+            /* \tex(type[,density[,scale[,angle[,speed[,seed]]]]]): procedural
+             * texture inside ink. type 0 rock / 1 bark / 2 seal; density 0-100
+             * modulation depth (0 disables); scale feature px; angle degrees
+             * (bark grain + drift direction); speed drift px/s (0 static);
+             * seed noise variation. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_texType = 0;
+                style.mod_texDensity = 50;
+                style.mod_texScale = 8;
+                style.mod_texAngle = 0;
+                style.mod_texSpeed = 0;
+                style.mod_texSeed = 0;
+            }
+            else
+            {
+                const double tp = vsfm::WcsToD(params[0], NULL);
+                const double dn = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 50.0;
+                const double sc = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 8.0;
+                const double an = params.GetCount() > 3 ? vsfm::WcsToD(params[3], NULL) : 0.0;
+                const double sp = params.GetCount() > 4 ? vsfm::WcsToD(params[4], NULL) : 0.0;
+                const double sd = params.GetCount() > 5 ? vsfm::WcsToD(params[5], NULL) : 0.0;
+                style.mod_texType = tp < 0 ? 0 : tp > 2 ? 2 : tp;
+                style.mod_texDensity = CalcAnimation(dn, style.mod_texDensity, fAnimate);
+                style.mod_texScale = sc < 2 ? 2 : sc > 64 ? 64 : sc;
+                style.mod_texAngle = an;
+                style.mod_texSpeed = CalcAnimation(sp, style.mod_texSpeed, fAnimate);
+                style.mod_texSeed = sd;
+                if(dn <= 0) style.mod_texDensity = 0;
+            }
+            if(sub)
+            {
+                sub->m_texType = style.mod_texType;
+                sub->m_texDensity = style.mod_texDensity;
+                sub->m_texScale = style.mod_texScale;
+                sub->m_texAngle = style.mod_texAngle;
+                sub->m_texSpeed = style.mod_texSpeed;
+                sub->m_texSeed = style.mod_texSeed;
+                if(style.mod_texSpeed != 0 || fAnimate)
+                    sub->m_fAnimated = true;
+            }
+#endif
+        }
         else if(cmd == L"erase")
         {
 #ifdef _VSMOD // patch m047. noise-edge eraser
@@ -7717,7 +7854,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0))
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0) || (s->m_texDensity > 0))
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -8557,7 +8694,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0)) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0) || (s->m_texDensity > 0)) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -8584,6 +8721,14 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                 ModulateEraseCanvas(evtPixels, spd.w, spd.h, localBBox, eff,
                                     (int)(s->m_eraseDir + 0.5), s->m_eraseSize,
                                     s->m_eraseFeather, 0x3d17u + (unsigned int)(s->m_eraseSeed + 0.5));
+            }
+            if(s->m_texDensity > 0)
+            {
+                /* patch m048. texture modulates the captured event in place. */
+                ModulateTexCanvas(evtPixels, spd.w, spd.h, localBBox,
+                                  (int)(s->m_texType + 0.5), s->m_texDensity, s->m_texScale,
+                                  s->m_texAngle, s->m_texSpeed, s->m_texSeed,
+                                  (double)m_time / 1000.0);
             }
             double powers[33];
             powers[0] = 1.0;

@@ -3357,6 +3357,12 @@ void STSStyle::SetDefault()
     mod_fillMode = 0;
     mod_fillSpeed = 0;
     mod_fillFeather = 0;
+    mod_texType = 0;
+    mod_texDensity = 0;
+    mod_texScale = 8;
+    mod_texAngle = 0;
+    mod_texSpeed = 0;
+    mod_texSeed = 0;
     mod_eraseProg = 0;
     mod_eraseDir = 0;
     mod_eraseSpeed = 0;
@@ -3479,6 +3485,12 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_fillMode == s.mod_fillMode
            && mod_fillSpeed == s.mod_fillSpeed
            && mod_fillFeather == s.mod_fillFeather
+           && mod_texType == s.mod_texType
+           && mod_texDensity == s.mod_texDensity
+           && mod_texScale == s.mod_texScale
+           && mod_texAngle == s.mod_texAngle
+           && mod_texSpeed == s.mod_texSpeed
+           && mod_texSeed == s.mod_texSeed
            && mod_eraseProg == s.mod_eraseProg
            && mod_eraseDir == s.mod_eraseDir
            && mod_eraseSpeed == s.mod_eraseSpeed
@@ -3628,6 +3640,12 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_fillMode = s.mod_fillMode;
     mod_fillSpeed = s.mod_fillSpeed;
     mod_fillFeather = s.mod_fillFeather;
+    mod_texType = s.mod_texType;
+    mod_texDensity = s.mod_texDensity;
+    mod_texScale = s.mod_texScale;
+    mod_texAngle = s.mod_texAngle;
+    mod_texSpeed = s.mod_texSpeed;
+    mod_texSeed = s.mod_texSeed;
     mod_eraseProg = s.mod_eraseProg;
     mod_eraseDir = s.mod_eraseDir;
     mod_eraseSpeed = s.mod_eraseSpeed;

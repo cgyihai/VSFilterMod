@@ -552,6 +552,11 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "逐字书写级联擦入；dur/stagger厘秒，dir 0左1右2上3下(垂直近似)"
     },
     {
+      "name": "tex",
+      "signature": "\\tex(type[,density[,scale[,angle[,speed[,seed]]]]])",
+      "help": "程序纹理填充：type 0岩石1树皮2印章，density强度scale尺寸angle方向speed漂移seed随机"
+    },
+    {
       "name": "erase",
       "signature": "\\erase([prog[,dir[,speed[,size[,feather[,seed]]]]]])",
       "help": "噪声边橡皮擦；prog擦除%，dir方向，speed自动%/秒，size边缘粗糙"

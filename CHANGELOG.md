@@ -2,6 +2,10 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.38.0
+
+- **`\tex(type,density,scale,angle,speed,seed)` procedural texture fill** — rock/bark/seal noise textures inside ink with drift animation
+
 ## v1.37.0
 
 - **`\write(dur,stagger,dir)` per-character write-on** — text wipes in one character at a time along a direction (vertical approximate)

@@ -338,6 +338,12 @@ public:
     double      mod_fillMode;
     double      mod_fillSpeed;
     double      mod_fillFeather;
+    double      mod_texType;
+    double      mod_texDensity;
+    double      mod_texScale;
+    double      mod_texAngle;
+    double      mod_texSpeed;
+    double      mod_texSeed;
     double      mod_eraseProg;
     double      mod_eraseDir;
     double      mod_eraseSpeed;
