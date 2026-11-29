@@ -643,3 +643,43 @@ Characters fade in (mode 0, default) or out (mode 1) one at a time, sweeping lef
 {\cfade(30,15,0,1)}     <- fade in sweeping right-to-left
 {\cfade(25,12,1)}       <- fade out one at a time
 ```
+
+### \write — Per-Character Write-On 🆕
+
+Text wipes in one character at a time like handwriting. Each character
+progressively appears along the given direction.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| dur | centiseconds | 15 | per-character wipe duration |
+| stagger | centiseconds | 12 | inter-character delay |
+| dir | 0-3 | 0 | wipe direction: 0 L-to-R, 1 R-to-L, 2 T-to-B, 3 B-to-T (vertical approximate) |
+
+```
+{\write(15,12,0)}Hello       ← standard write-on
+{\write(25,20,1)}            ← slow right-to-left
+{\write(0)}                  ← disable
+```
+
+> Tip: combine with `\fill` reveal mode for smoother stroke feel; vertical wipe geometry is approximate.
+
+### \erase — Noise-Edge Eraser 🆕
+
+Erases text along any direction with a noise-perturbed front edge — irregular
+like a rubber eraser rather than a machined straight line.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| prog | percent | 0 | fraction erased (0 intact, 100 gone); `\t`-animatable |
+| dir | 0-3 | 0 | eraser travel direction: 0 L-to-R, 1 R-to-L, 2 T-to-B, 3 B-to-T |
+| speed | %/s | 0 | auto-erase speed (0 = static) |
+| size | px | 6 | noise block size = edge roughness |
+| feather | px | 2 | edge softening |
+| seed | int | 0 | noise seed variation |
+
+```
+{\erase(0,0,30)}             ← fully erased in ~3.3s
+{\erase(50,1,0)}             ← right half statically erased
+{\erase(0,2,25,10,4)}        ← top-down rough edge
+{\erase(0)\t(\erase(100))}  ← 	-driven erase animation
+```

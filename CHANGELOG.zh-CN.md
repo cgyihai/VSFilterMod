@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.37.0
+
+- **`\write(dur,stagger,dir)` 逐字书写级联**——文字像书写一样逐字沿方向擦入（垂直方向为近似）
+- **`\erase(prog,dir,speed,size,feather,seed)` 噪声边橡皮擦**——任意方向擦除，边缘噪声抖动模拟橡皮质感，支持自动速度与 `\t` 动画
+
 ## 1.36.0
 
 ### 新增特效标签

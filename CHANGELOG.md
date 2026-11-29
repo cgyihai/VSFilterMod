@@ -2,6 +2,11 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.37.0
+
+- **`\write(dur,stagger,dir)` per-character write-on** — text wipes in one character at a time along a direction (vertical approximate)
+- **`\erase(prog,dir,speed,size,feather,seed)` noise-edge eraser** — directional erasure with irregular rubber-like edge, auto speed and `\t` animation
+
 ## 1.36.0
 
 ### New effect tags

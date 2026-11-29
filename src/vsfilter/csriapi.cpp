@@ -547,6 +547,16 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "逐字淡入/淡出；mode 0入1出，dir 0左到右1右到左"
     },
     {
+      "name": "write",
+      "signature": "\\write([dur[,stagger[,dir]]])",
+      "help": "逐字书写级联擦入；dur/stagger厘秒，dir 0左1右2上3下(垂直近似)"
+    },
+    {
+      "name": "erase",
+      "signature": "\\erase([prog[,dir[,speed[,size[,feather[,seed]]]]]])",
+      "help": "噪声边橡皮擦；prog擦除%，dir方向，speed自动%/秒，size边缘粗糙"
+    },
+    {
       "name": "1vc",
       "signature": "\\1vc(&Hc1&,&Hc2&,&Hc3&,&Hc4&)",
       "help": "主体四角渐变色"
