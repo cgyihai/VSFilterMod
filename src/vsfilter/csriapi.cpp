@@ -552,6 +552,11 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "逐字书写级联擦入；dur/stagger厘秒，dir 0左1右2上3下(垂直近似)"
     },
     {
+      "name": "halftone",
+      "signature": "\\halftone(size[,angle[,shape[,density[,seed]]]])",
+      "help": "打印半色调网点；size点距px，angle角度，shape 0圆1方2菱3线，density密度%"
+    },
+    {
       "name": "ishad",
       "signature": "\\ishad(depth[,angle[,dist[,soft]]])",
       "help": "内阴影；depth深度%，angle方向，dist距离px，soft柔和px"

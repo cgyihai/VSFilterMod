@@ -711,6 +711,88 @@ static void CompositeParticlesCanvas(const std::vector<unsigned int>& scratch, S
 
 /* \dissolve: blocks vanish in noise order. amount is the percent dissolved:
  * a block is visible when its noise byte scaled to percent >= amount. */
+/* patch m050. \halftone: print halftone screening. The ink is re-rendered as
+ * a rotated dot grid: each cell keeps ink inside a dot whose AREA is
+ * proportional to the local coverage (the correct halftone area law), so solid
+ * ink prints near-solid and anti-aliased edges break into shrinking dots.
+ * shape 0 circle / 1 square / 2 diamond / 3 line. density scales the dot area
+ * (above 100 overprints, below thins). seed jitters per-cell dot size. */
+static void ModulateHalftoneCanvas(std::vector<unsigned int>& canvas, int w, int h,
+                                   const CRect& bbox, double cell, double angle, int shape,
+                                   double density, double seed)
+{
+    if(bbox.IsRectEmpty() || cell < 2) return;
+    const int top = (std::max)(0, (int)bbox.top);
+    const int bottom = (std::min)((int)h, (int)bbox.bottom);
+    const int left = (std::max)(0, (int)bbox.left);
+    const int right = (std::min)((int)w, (int)bbox.right);
+    const double rad = angle * 3.14159265358979323846 / 180.0;
+    const double ca = vsfm::DetCos(rad), sa = vsfm::DetSin(rad);
+    const double half = cell / 2.0;
+    const double area_scale = density / 100.0;
+    const unsigned int sd = 0x77c1u + (unsigned int)(seed + 0.5) * 131u;
+    for(int y = top; y < bottom; y++)
+    {
+        for(int x = left; x < right; x++)
+        {
+            unsigned int& px = canvas[(size_t)y * w + x];
+            const unsigned int alpha = px >> 24;
+            if(alpha == 0xff) continue;
+            /* rotate into grid space */
+            const double gx = x * ca + y * sa;
+            const double gy = -x * sa + y * ca;
+            /* cell-local coordinates in [-half, half) */
+            double u = gx - floor(gx / cell) * cell - half;
+            double v = gy - floor(gy / cell) * cell - half;
+            /* coverage-derived dot radius: area proportional to coverage */
+            const unsigned int cov = 0xff - alpha;
+            double frac = cov / 255.0 * area_scale;
+            if(frac > 1) frac = 1;
+            /* per-cell radius jitter */
+            const int cellx = (int)floor(gx / cell), celly = (int)floor(gy / cell);
+            const double jit = (vn_pixel(cellx, celly, sd) - 128) / 128.0 * 0.15;
+            const double r = half * 1.42 * sqrt(frac) * (1.0 + jit);
+            double inside;
+            if(shape == 1)
+            {
+                const double d = (u < 0 ? -u : u) > (v < 0 ? -v : v) ? (u < 0 ? -u : u) : (v < 0 ? -v : v);
+                inside = r - d;
+            }
+            else if(shape == 2)
+            {
+                inside = r - ((u < 0 ? -u : u) + (v < 0 ? -v : v)) * 0.72;
+            }
+            else if(shape == 3)
+            {
+                inside = r - (v < 0 ? -v : v);
+            }
+            else
+            {
+                inside = r - sqrt(u * u + v * v);
+            }
+            /* 1px anti-aliased boundary ramp */
+            double keep;
+            if(inside <= -0.5) keep = 0;
+            else if(inside >= 0.5) keep = 1;
+            else keep = inside + 0.5;
+            if(keep <= 0)
+            {
+                px = 0xff000000;
+                continue;
+            }
+            if(keep < 1)
+            {
+                const unsigned int opacity = 0xff - alpha;
+                const unsigned int so = (unsigned int)(opacity * keep + 0.5);
+                const unsigned int r8 = (px & 0xff) * so / (opacity ? opacity : 1);
+                const unsigned int g8 = ((px >> 8) & 0xff) * so / (opacity ? opacity : 1);
+                const unsigned int b8 = ((px >> 16) & 0xff) * so / (opacity ? opacity : 1);
+                px = ((0xff - so) << 24) | (b8 << 16) | (g8 << 8) | r8;
+            }
+        }
+    }
+}
+
 /* patch m048. \tex: procedural texture inside the ink. type 0 rock (two-octave
  * value noise mottling), 1 bark (elongated streaks along angle), 2 seal
  * (blotchy ink density with dropout holes). density 0-100 scales modulation
@@ -3924,6 +4006,11 @@ CSubtitle::CSubtitle()
     m_fillSpeed = 0;
     m_fillFeather = 0;
     m_fillColor = 0;
+    m_halftoneSize = 0;
+    m_halftoneAngle = 45;
+    m_halftoneShape = 0;
+    m_halftoneDensity = 100;
+    m_halftoneSeed = 0;
     m_texType = 0;
     m_texDensity = 0;
     m_texScale = 8;
@@ -6545,6 +6632,42 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 sub->m_fAnimated = true; /* per-frame reparse: write timing needs fresh words like \kk guards */
 #endif
         }
+        else if(cmd == L"halftone")
+        {
+#ifdef _VSMOD // patch m050. print halftone
+            /* \halftone(size[,angle[,shape[,density[,seed]]]]): rotated dot-grid
+             * screening. size cell pitch px (0 disables); angle grid rotation;
+             * shape 0 circle / 1 square / 2 diamond / 3 line; density area scale
+             * percent; seed per-cell jitter noise. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_halftoneSize = 6;
+                style.mod_halftoneAngle = 45;
+                style.mod_halftoneShape = 0;
+                style.mod_halftoneDensity = 100;
+                style.mod_halftoneSeed = 0;
+            }
+            else
+            {
+                const double sz = vsfm::WcsToD(params[0], NULL);
+                style.mod_halftoneSize = sz < 0 ? 0 : sz;
+                if(params.GetCount() > 1) style.mod_halftoneAngle = vsfm::WcsToD(params[1], NULL);
+                if(params.GetCount() > 2) style.mod_halftoneShape = vsfm::WcsToD(params[2], NULL);
+                if(params.GetCount() > 3) style.mod_halftoneDensity = CalcAnimation(vsfm::WcsToD(params[3], NULL), style.mod_halftoneDensity, fAnimate);
+                if(params.GetCount() > 4) style.mod_halftoneSeed = vsfm::WcsToD(params[4], NULL);
+                if(style.mod_halftoneShape < 0) style.mod_halftoneShape = 0;
+                if(style.mod_halftoneShape > 3) style.mod_halftoneShape = 3;
+            }
+            if(sub)
+            {
+                sub->m_halftoneSize = style.mod_halftoneSize;
+                sub->m_halftoneAngle = style.mod_halftoneAngle;
+                sub->m_halftoneShape = style.mod_halftoneShape;
+                sub->m_halftoneDensity = style.mod_halftoneDensity;
+                sub->m_halftoneSeed = style.mod_halftoneSeed;
+            }
+#endif
+        }
         else if(cmd == L"tex")
         {
 #ifdef _VSMOD // patch m048. procedural texture
@@ -8083,7 +8206,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0) || (s->m_texDensity > 0))
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0) || (s->m_texDensity > 0) || (s->m_halftoneSize > 0))
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -8966,7 +9089,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0) || (s->m_texDensity > 0)) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0) || (s->m_texDensity > 0) || (s->m_halftoneSize > 0)) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -9001,6 +9124,14 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                                   (int)(s->m_texType + 0.5), s->m_texDensity, s->m_texScale,
                                   s->m_texAngle, s->m_texSpeed, s->m_texSeed,
                                   (double)m_time / 1000.0);
+            }
+            if(s->m_halftoneSize > 0)
+            {
+                /* patch m050. halftone modulates the captured event in place. */
+                ModulateHalftoneCanvas(evtPixels, spd.w, spd.h, localBBox,
+                                       s->m_halftoneSize, s->m_halftoneAngle,
+                                       (int)(s->m_halftoneShape + 0.5), s->m_halftoneDensity,
+                                       s->m_halftoneSeed);
             }
             double powers[33];
             powers[0] = 1.0;

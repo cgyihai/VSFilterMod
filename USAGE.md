@@ -644,9 +644,29 @@ Characters fade in (mode 0, default) or out (mode 1) one at a time, sweeping lef
 {\cfade(25,12,1)}       <- fade out one at a time
 ```
 
-### evel enhanced — directional tinted emboss 🆕
+### \halftone — Print Halftone 🆕
 
-`evel(size,strength[,angle[,hicol[,shcol]]])` adds angle (light direction deg, default 45), hicol/shcol (highlight/shadow tints, ASS hex).
+Re-renders the ink as a rotated dot grid: each dot's AREA is proportional to
+the local coverage (correct halftone area law) — solid ink prints near-solid
+while anti-aliased edges break into shrinking dots.
+
+| Parameter | Default | Description |
+|---|---|---|
+| size | 6 | cell pitch px (0=off) |
+| angle | 45 | grid rotation degrees |
+| shape | 0 | 0 circle, 1 square, 2 diamond, 3 line |
+| density | 100 | dot area scale % (<100 thins, >100 overprints) |
+| seed | 0 | per-cell size jitter seed |
+
+```
+{\halftone(5,45,0)}Hello       ← classic 45-degree round dots
+{\halftone(6,15,1,70)}         ← square dots thinned
+{\halftone(4,0,3)}             ← horizontal line screen
+```
+
+### \bevel enhanced — directional tinted emboss 🆕
+
+`\bevel(size,strength[,angle[,hicol[,shcol]]])` adds angle (light direction deg, default 45), hicol/shcol (highlight/shadow tints, ASS hex).
 
 ### \ishad — inner shadow 🆕
 

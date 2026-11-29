@@ -348,6 +348,11 @@ public:
     double      mod_fillMode;
     double      mod_fillSpeed;
     double      mod_fillFeather;
+    double      mod_halftoneSize;
+    double      mod_halftoneAngle;
+    double      mod_halftoneShape;
+    double      mod_halftoneDensity;
+    double      mod_halftoneSeed;
     double      mod_texType;
     double      mod_texDensity;
     double      mod_texScale;
