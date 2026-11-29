@@ -711,6 +711,162 @@ static void CompositeParticlesCanvas(const std::vector<unsigned int>& scratch, S
 
 /* \dissolve: blocks vanish in noise order. amount is the percent dissolved:
  * a block is visible when its noise byte scaled to percent >= amount. */
+/* patch m051. \inkbleed: watercolor bleed. Ink spreads outward through a
+ * noise gate: iterative 3x3 dilation steps, each step only invading pixels
+ * whose noise value falls below the step threshold, so the boundary advances
+ * in organic tendrils rather than a uniform rim. Directional bias compresses
+ * the noise across the bleed direction so tendrils run along it. Each step
+ * attenuates opacity (water on paper thins the pigment). amount = bleed
+ * radius in px, speed auto-grows the radius in px/s. */
+static void ModulateInkbleedCanvas(std::vector<unsigned int>& canvas, int w, int h,
+                                   const CRect& bbox, double amount, double dir,
+                                   double bsize, double seed)
+{
+    if(bbox.IsRectEmpty() || amount < 0.5) return;
+    if(amount > 48) amount = 48;
+    const int pad = (int)amount + 3;
+    const int x0 = (std::max)(0, (int)bbox.left - pad);
+    const int x1 = (std::min)((int)w, (int)bbox.right + pad);
+    const int y0 = (std::max)(0, (int)bbox.top - pad);
+    const int y1 = (std::min)((int)h, (int)bbox.bottom + pad);
+    const int rw = x1 - x0, rh = y1 - y0;
+    if(rw <= 0 || rh <= 0) return;
+    const unsigned int sd = 0x93e7u + (unsigned int)(seed + 0.5) * 131u;
+    int shift = 1;
+    while((1 << (shift + 1)) <= (int)(bsize < 2 ? 2 : bsize) && shift < 6) shift++;
+    const double rad = dir * 3.14159265358979323846 / 180.0;
+    const double ca = vsfm::DetCos(rad), sa = vsfm::DetSin(rad);
+    /* copy the working region */
+    std::vector<unsigned int> cur((size_t)rw * rh), nxt((size_t)rw * rh);
+    for(int y = 0; y < rh; y++)
+        for(int x = 0; x < rw; x++)
+            cur[(size_t)y * rw + x] = canvas[(size_t)(y0 + y) * w + x0 + x];
+    const int steps = (int)(amount + 0.5);
+    for(int step = 0; step < steps; step++)
+    {
+        nxt = cur;
+        /* opacity attenuation per step: later rings are thinner */
+        const double ringfrac = 1.0 - (double)step / (steps > 0 ? steps : 1) * 0.55;
+        for(int y = 1; y < rh - 1; y++)
+        {
+            for(int x = 1; x < rw - 1; x++)
+            {
+                unsigned int& dst = nxt[(size_t)y * rw + x];
+                if((dst >> 24) != 0xff) continue; /* already has ink */
+                /* noise gate: anisotropic coords — compress across the bleed
+                 * direction so tendrils stretch along it. */
+                const double ux = (x0 + x) * ca + (y0 + y) * sa;
+                const double vx = -(x0 + x) * sa + (y0 + y) * ca;
+                const int nv = vn_value((int)(ux), (int)(vx * 2.4), shift, sd);
+                if(nv > 70 + step * 18) continue; /* tendrils advance along low-noise channels */
+                /* invade from the strongest neighbour */
+                unsigned int best = 0xff000000;
+                int bestop = 0;
+                for(int dy = -1; dy <= 1; dy++)
+                    for(int dx = -1; dx <= 1; dx++)
+                    {
+                        const unsigned int spx = cur[(size_t)(y + dy) * rw + x + dx];
+                        const int op = 0xff - (int)(spx >> 24);
+                        if(op > bestop) { bestop = op; best = spx; }
+                    }
+                if(bestop <= 0) continue;
+                const int so = (int)(bestop * ringfrac * 0.72);
+                if(so <= 0) continue;
+                const unsigned int r8 = (best & 0xff) * so / bestop;
+                const unsigned int g8 = ((best >> 8) & 0xff) * so / bestop;
+                const unsigned int b8 = ((best >> 16) & 0xff) * so / bestop;
+                dst = ((0xff - (unsigned int)so) << 24) | (b8 << 16) | (g8 << 8) | r8;
+            }
+        }
+        cur = nxt;
+    }
+    for(int y = 0; y < rh; y++)
+        for(int x = 0; x < rw; x++)
+        {
+            const unsigned int npx = cur[(size_t)y * rw + x];
+            if((npx >> 24) != 0xff)
+                canvas[(size_t)(y0 + y) * w + x0 + x] = npx;
+        }
+}
+
+/* patch m051. \smoke: wind-driven dissolution. Pixels are displaced along the
+ * wind direction increasingly with amount plus turbulence wobble, and fade out
+ * where a noise threshold passes — the body breaks up drifting downwind like
+ * smoke. amount percent (0 intact, 100 fully gone): animate with \t — rising
+ * dissipates, falling gathers. speed scales the wind drift, turb the turbulence
+ * amplitude in px. */
+static void ModulateSmokeCanvas(std::vector<unsigned int>& canvas, int w, int h,
+                                const CRect& bbox, double amount, double angle,
+                                double speed, double turb, double seed)
+{
+    if(bbox.IsRectEmpty() || amount <= 0) return;
+    if(amount > 100) amount = 100;
+    const int pad = (int)(speed * amount / 100.0 * 0.05 + turb + 4);
+    const int x0 = (std::max)(0, (int)bbox.left - pad);
+    const int x1 = (std::min)((int)w, (int)bbox.right + pad);
+    const int y0 = (std::max)(0, (int)bbox.top - pad);
+    const int y1 = (std::min)((int)h, (int)bbox.bottom + pad);
+    const int rw = x1 - x0, rh = y1 - y0;
+    if(rw <= 0 || rh <= 0) return;
+    const unsigned int sd = 0x2b51u + (unsigned int)(seed + 0.5) * 131u;
+    /* source copy */
+    std::vector<unsigned int> srcpx((size_t)rw * rh);
+    for(int y = 0; y < rh; y++)
+        for(int x = 0; x < rw; x++)
+            srcpx[(size_t)y * rw + x] = canvas[(size_t)(y0 + y) * w + x0 + x];
+    /* clear the region then forward-scatter */
+    for(int y = 0; y < rh; y++)
+        for(int x = 0; x < rw; x++)
+            canvas[(size_t)(y0 + y) * w + x0 + x] = 0xff000000;
+    const double rad = angle * 3.14159265358979323846 / 180.0;
+    const double wx = vsfm::DetCos(rad), wy = vsfm::DetSin(rad);
+    const double drift = speed * amount / 100.0 * 0.05;
+    const double fadebase = amount / 100.0;
+    for(int y = 0; y < rh; y++)
+    {
+        for(int x = 0; x < rw; x++)
+        {
+            const unsigned int spx = srcpx[(size_t)y * rw + x];
+            const unsigned int opacity = 0xff - (spx >> 24);
+            if(!opacity) continue;
+            /* noise-driven breakup: high-noise regions dissolve first */
+            const int nv = vn_value(x0 + x, y0 + y, 3, sd);
+            const double local = fadebase * (0.55 + nv / 255.0 * 0.9);
+            if(local >= 1.0) continue; /* fully dissolved */
+            double keep = 1.0 - local;
+            if(keep <= 0) continue;
+            /* displacement: wind drift scaled by noise + turbulence wobble */
+            const double wob1 = (vn_value(x0 + x, y0 + y, 2, sd + 31u) - 128) / 128.0;
+            const double wob2 = (vn_value(x0 + x, y0 + y, 2, sd + 77u) - 128) / 128.0;
+            const double dx = wx * drift * (0.5 + nv / 255.0) + wob1 * turb * fadebase;
+            const double dy = wy * drift * (0.5 + nv / 255.0) + wob2 * turb * fadebase;
+            const int tx = x + (int)(dx + (dx >= 0 ? 0.5 : -0.5));
+            const int ty = y + (int)(dy + (dy >= 0 ? 0.5 : -0.5));
+            if(tx < 0 || tx >= rw || ty < 0 || ty >= rh) continue;
+            const unsigned int so = (unsigned int)(opacity * keep + 0.5);
+            if(!so) continue;
+            const unsigned int r8 = (spx & 0xff) * so / opacity;
+            const unsigned int g8 = ((spx >> 8) & 0xff) * so / opacity;
+            const unsigned int b8 = ((spx >> 16) & 0xff) * so / opacity;
+            const unsigned int out = ((0xff - so) << 24) | (b8 << 16) | (g8 << 8) | r8;
+            unsigned int& dst = canvas[(size_t)(y0 + ty) * w + x0 + tx];
+            /* over-composite onto whatever landed there already */
+            const unsigned int da = dst >> 24;
+            if(da == 0xff) { dst = out; continue; }
+            const unsigned int dop = 0xff - da;
+            const unsigned int nop = so + dop * (255 - so) / 255;
+            const auto blend = [](unsigned int sc, unsigned int dc, unsigned int sa, unsigned int da2, unsigned int na) -> unsigned int
+            {
+                return na ? (sc * sa + dc * da2 * (255 - sa) / 255) / na : 0;
+            };
+            const unsigned int nr8 = blend(r8, dst & 0xff, so, dop, nop);
+            const unsigned int ng8 = blend(g8, (dst >> 8) & 0xff, so, dop, nop);
+            const unsigned int nb8 = blend(b8, (dst >> 16) & 0xff, so, dop, nop);
+            dst = ((0xff - nop) << 24) | ((nb8 & 0xff) << 16) | ((ng8 & 0xff) << 8) | (nr8 & 0xff);
+        }
+    }
+}
+
 /* patch m050. \halftone: print halftone screening. The ink is re-rendered as
  * a rotated dot grid: each cell keeps ink inside a dot whose AREA is
  * proportional to the local coverage (the correct halftone area law), so solid
@@ -4006,6 +4162,16 @@ CSubtitle::CSubtitle()
     m_fillSpeed = 0;
     m_fillFeather = 0;
     m_fillColor = 0;
+    m_inkbleedAmount = 0;
+    m_inkbleedDir = 0;
+    m_inkbleedSize = 8;
+    m_inkbleedSpeed = 0;
+    m_inkbleedSeed = 0;
+    m_smokeAmount = 0;
+    m_smokeAngle = 0;
+    m_smokeSpeed = 20;
+    m_smokeTurb = 8;
+    m_smokeSeed = 0;
     m_halftoneSize = 0;
     m_halftoneAngle = 45;
     m_halftoneShape = 0;
@@ -5175,6 +5341,20 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
         }
 #endif
+#ifdef _VSMOD // patch m051. inkbleed must precede the \i italic prefix
+        else if(!cmd.Find(L"inkbleed"))
+        {
+            if(cmd.GetLength() > 8)
+            {
+                const WCHAR suffixStart = cmd[8];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '+' || suffixStart == '-')
+                {
+                    params.Add(cmd.Mid(8));
+                    cmd = cmd.Left(8);
+                }
+            }
+        }
+#endif
         else if(!cmd.Find(L"i"))
             params.Add(cmd.Mid(1)), cmd = cmd.Left(1);
 #ifdef _VSMOD // patch m014. glow colour/alpha: must precede the glow prefix branch
@@ -5355,7 +5535,21 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
 #endif
         else if(!cmd.Find(L"shad"))
             params.Add(cmd.Mid(4)), cmd = cmd.Left(4);
-        else if(!cmd.Find(L"s"))
+#ifdef _VSMOD // patch m051. smoke must precede the \s strikeout prefix
+        else if(!cmd.Find(L"smoke"))
+        {
+            if(cmd.GetLength() > 5)
+            {
+                const WCHAR suffixStart = cmd[5];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '+' || suffixStart == '-')
+                {
+                    params.Add(cmd.Mid(5));
+                    cmd = cmd.Left(5);
+                }
+            }
+        }
+#endif
+                else if(!cmd.Find(L"s"))
             params.Add(cmd.Mid(1)), cmd = cmd.Left(1);
         else if(!cmd.Find(L"t"))
             ;
@@ -6630,6 +6824,77 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
             if(sub && m_writeOn)
                 sub->m_fAnimated = true; /* per-frame reparse: write timing needs fresh words like \kk guards */
+#endif
+        }
+        else if(cmd == L"inkbleed")
+        {
+#ifdef _VSMOD // patch m051. watercolor ink bleed
+            /* \inkbleed(amount[,dir[,size[,speed[,seed]]]]): bleed radius px;
+             * dir tendril direction degrees; size noise feature px; speed
+             * auto-growth px/s (0 static); seed noise variation. \t-animatable. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_inkbleedAmount = 10;
+                style.mod_inkbleedDir = 0;
+                style.mod_inkbleedSize = 8;
+                style.mod_inkbleedSpeed = 0;
+                style.mod_inkbleedSeed = 0;
+            }
+            else
+            {
+                const double am = vsfm::WcsToD(params[0], NULL);
+                style.mod_inkbleedAmount = CalcAnimation(am < 0 ? 0 : am, style.mod_inkbleedAmount, fAnimate);
+                if(params.GetCount() > 1) style.mod_inkbleedDir = vsfm::WcsToD(params[1], NULL);
+                if(params.GetCount() > 2) style.mod_inkbleedSize = vsfm::WcsToD(params[2], NULL);
+                if(params.GetCount() > 3) style.mod_inkbleedSpeed = CalcAnimation(vsfm::WcsToD(params[3], NULL), style.mod_inkbleedSpeed, fAnimate);
+                if(params.GetCount() > 4) style.mod_inkbleedSeed = vsfm::WcsToD(params[4], NULL);
+            }
+            if(sub)
+            {
+                sub->m_inkbleedAmount = style.mod_inkbleedAmount;
+                sub->m_inkbleedDir = style.mod_inkbleedDir;
+                sub->m_inkbleedSize = style.mod_inkbleedSize;
+                sub->m_inkbleedSpeed = style.mod_inkbleedSpeed;
+                sub->m_inkbleedSeed = style.mod_inkbleedSeed;
+                if(style.mod_inkbleedSpeed != 0 || fAnimate)
+                    sub->m_fAnimated = true;
+            }
+#endif
+        }
+        else if(cmd == L"smoke")
+        {
+#ifdef _VSMOD // patch m051. wind-driven smoke
+            /* \smoke(amount[,angle[,speed[,turb[,seed]]]]): amount percent
+             * dissolved (0 intact, 100 gone); angle wind direction degrees;
+             * speed wind drift scale; turb turbulence amplitude px; seed noise.
+             * \t animate amount rising = dissipate, falling = gather. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_smokeAmount = 50;
+                style.mod_smokeAngle = 0;
+                style.mod_smokeSpeed = 20;
+                style.mod_smokeTurb = 8;
+                style.mod_smokeSeed = 0;
+            }
+            else
+            {
+                const double am = vsfm::WcsToD(params[0], NULL);
+                style.mod_smokeAmount = CalcAnimation(am < 0 ? 0 : am > 100 ? 100 : am, style.mod_smokeAmount, fAnimate);
+                if(params.GetCount() > 1) style.mod_smokeAngle = vsfm::WcsToD(params[1], NULL);
+                if(params.GetCount() > 2) style.mod_smokeSpeed = CalcAnimation(vsfm::WcsToD(params[2], NULL), style.mod_smokeSpeed, fAnimate);
+                if(params.GetCount() > 3) style.mod_smokeTurb = vsfm::WcsToD(params[3], NULL);
+                if(params.GetCount() > 4) style.mod_smokeSeed = vsfm::WcsToD(params[4], NULL);
+            }
+            if(sub)
+            {
+                sub->m_smokeAmount = style.mod_smokeAmount;
+                sub->m_smokeAngle = style.mod_smokeAngle;
+                sub->m_smokeSpeed = style.mod_smokeSpeed;
+                sub->m_smokeTurb = style.mod_smokeTurb;
+                sub->m_smokeSeed = style.mod_smokeSeed;
+                if(fAnimate)
+                    sub->m_fAnimated = true;
+            }
 #endif
         }
         else if(cmd == L"halftone")
@@ -8206,7 +8471,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0) || (s->m_texDensity > 0) || (s->m_halftoneSize > 0))
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0) || (s->m_texDensity > 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0))
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -9089,7 +9354,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0) || (s->m_texDensity > 0) || (s->m_halftoneSize > 0)) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_eraseProg > 0 || s->m_eraseSpeed != 0) || (s->m_texDensity > 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0)) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -9132,6 +9397,50 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                                        s->m_halftoneSize, s->m_halftoneAngle,
                                        (int)(s->m_halftoneShape + 0.5), s->m_halftoneDensity,
                                        s->m_halftoneSeed);
+            }
+            /* patch m051 bbox inflation: bleed/smoke push ink beyond the
+             * original ink box — the composite rect must cover the spread
+             * or the effect is invisible outside it. */
+            {
+                double ibpad = 0, smpad = 0;
+                if(s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0)
+                {
+                    double eff = s->m_inkbleedAmount;
+                    if(s->m_inkbleedSpeed != 0)
+                        eff += s->m_inkbleedSpeed * ((double)m_time / 1000.0);
+                    if(eff > 0) ibpad = eff + 4;
+                }
+                if(s->m_smokeAmount > 0)
+                    smpad = s->m_smokeSpeed * s->m_smokeAmount / 100.0 * 0.05 + s->m_smokeTurb + 5;
+                const int pad = (int)((ibpad > smpad ? ibpad : smpad) + 0.5);
+                if(pad > 0)
+                {
+                    localBBox.left -= pad;
+                    localBBox.top -= pad;
+                    localBBox.right += pad;
+                    localBBox.bottom += pad;
+                    if(localBBox.left < 0) localBBox.left = 0;
+                    if(localBBox.top < 0) localBBox.top = 0;
+                    if(localBBox.right > spd.w) localBBox.right = spd.w;
+                    if(localBBox.bottom > spd.h) localBBox.bottom = spd.h;
+                }
+            }
+            if(s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0)
+            {
+                /* patch m051. ink bleed spreads the captured event in place. */
+                double eff = s->m_inkbleedAmount;
+                if(s->m_inkbleedSpeed != 0)
+                    eff += s->m_inkbleedSpeed * ((double)m_time / 1000.0);
+                if(eff > 0)
+                    ModulateInkbleedCanvas(evtPixels, spd.w, spd.h, localBBox, eff,
+                                           s->m_inkbleedDir, s->m_inkbleedSize, s->m_inkbleedSeed);
+            }
+            if(s->m_smokeAmount > 0)
+            {
+                /* patch m051. smoke dissolves/drifts the captured event. */
+                ModulateSmokeCanvas(evtPixels, spd.w, spd.h, localBBox,
+                                    s->m_smokeAmount, s->m_smokeAngle, s->m_smokeSpeed,
+                                    s->m_smokeTurb, s->m_smokeSeed);
             }
             double powers[33];
             powers[0] = 1.0;

@@ -557,6 +557,16 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "打印半色调网点；size点距px，angle角度，shape 0圆1方2菱3线，density密度%"
     },
     {
+      "name": "inkbleed",
+      "signature": "\\inkbleed(amount[,dir[,size[,speed[,seed]]]])",
+      "help": "水墨晕染；amount半径px，dir触须方向，size噪声尺度，speed自动扩散px/s"
+    },
+    {
+      "name": "smoke",
+      "signature": "\\smoke(amount[,angle[,speed[,turb[,seed]]]])",
+      "help": "烟雾消散/汇聚；amount消散%，angle风向，speed风速，turb湍流px，\t动画amount"
+    },
+    {
       "name": "ishad",
       "signature": "\\ishad(depth[,angle[,dist[,soft]]])",
       "help": "内阴影；depth深度%，angle方向，dist距离px，soft柔和px"

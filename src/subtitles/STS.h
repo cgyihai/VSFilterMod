@@ -348,6 +348,16 @@ public:
     double      mod_fillMode;
     double      mod_fillSpeed;
     double      mod_fillFeather;
+    double      mod_inkbleedAmount;
+    double      mod_inkbleedDir;
+    double      mod_inkbleedSize;
+    double      mod_inkbleedSpeed;
+    double      mod_inkbleedSeed;
+    double      mod_smokeAmount;
+    double      mod_smokeAngle;
+    double      mod_smokeSpeed;
+    double      mod_smokeTurb;
+    double      mod_smokeSeed;
     double      mod_halftoneSize;
     double      mod_halftoneAngle;
     double      mod_halftoneShape;

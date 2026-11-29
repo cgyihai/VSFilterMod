@@ -2,6 +2,10 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.41.0
+
+- **`\inkbleed(amount,dir,size,speed,seed)` watercolor ink bleed** — noise-channel tendril diffusion; **`\smoke(amount,angle,speed,turb,seed)` smoke dissipate/gather** — wind-driven breakup+drift, `	` amount direction picks dissipate vs gather
+
 ## v1.39.0
 
 - **`evel` angle/tint extension + `\ishad` inner shadow + `\glass` material** — directional lighting, highlight/shadow colors, softness control

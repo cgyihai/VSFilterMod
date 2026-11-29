@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.41.0
+
+- **`\inkbleed(amount,dir,size,speed,seed)` 水墨晕染**——噪声通道触须扩散；**`\smoke(amount,angle,speed,turb,seed)` 烟雾消散/汇聚**——风驱碎裂漂移，`	` amount 方向决定聚散
+
 ## v1.39.0
 
 - **`evel` 方向/颜色扩展 + `\ishad` 内阴影 + `\glass` 玻璃材质**——光照方向/亮面投影颜色/柔和度可控

@@ -1,5 +1,5 @@
 project('vsfiltermod', 'c', 'cpp',
-    version : '1.40.0',
+    version : '1.41.0',
     license : 'GPL-2.0-or-later',
     meson_version : '>=0.59.0',
     default_options : [
@@ -507,6 +507,12 @@ if get_option('tests')
                  args : [files('tests/halftone.py'),
                          vsfmrender.full_path(),
                          meson.current_build_dir() / 'halftone-test'],
+                 depends : [vsfmrender],
+                 timeout : 120)
+            test('inksmoke', py,
+                 args : [files('tests/inksmoke.py'),
+                         vsfmrender.full_path(),
+                         meson.current_build_dir() / 'inksmoke-test'],
                  depends : [vsfmrender],
                  timeout : 120)
             test('crt', py,

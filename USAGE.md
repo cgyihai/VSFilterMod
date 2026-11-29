@@ -644,6 +644,43 @@ Characters fade in (mode 0, default) or out (mode 1) one at a time, sweeping lef
 {\cfade(25,12,1)}       <- fade out one at a time
 ```
 
+### \inkbleed — Watercolor Ink Bleed 🆕
+
+Ink bleeds outward along noise channels like watercolor on wet paper —
+tendril edges that thin with distance.
+
+| Parameter | Default | Description |
+|---|---|---|
+| amount | 10 | bleed radius px (0=off) |
+| dir | 0 | tendril direction degrees |
+| size | 8 | noise feature scale px |
+| speed | 0 | auto-spread px/s (0 static) |
+| seed | 0 | noise seed |
+
+```
+{\inkbleed(8)}ink         ← static bleed
+{\inkbleed(2,0,8,15)}    ← spreads at 15px/s
+```
+
+### \smoke — Smoke Dissipate/Gather 🆕
+
+Text breaks up and drifts downwind like smoke; animating amount with `	`
+rising dissipates, falling gathers. The wind constraint is the angle.
+
+| Parameter | Default | Description |
+|---|---|---|
+| amount | 50 | percent dissolved (0 intact, 100 gone) |
+| angle | 0 | wind direction degrees |
+| speed | 20 | wind drift strength |
+| turb | 8 | turbulence amplitude px |
+| seed | 0 | noise seed |
+
+```
+{\smoke(50,90,30)}Smoke       ← half dissolved, drifting down
+{\smoke(0)	(\smoke(100))}   ← full dissipation animation
+{\smoke(100)	(\smoke(0))}   ← gathering from smoke
+```
+
 ### \halftone — Print Halftone 🆕
 
 Re-renders the ink as a rotated dot grid: each dot's AREA is proportional to

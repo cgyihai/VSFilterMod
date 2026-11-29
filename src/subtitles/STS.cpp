@@ -3367,6 +3367,16 @@ void STSStyle::SetDefault()
     mod_fillMode = 0;
     mod_fillSpeed = 0;
     mod_fillFeather = 0;
+    mod_inkbleedAmount = 0;
+    mod_inkbleedDir = 0;
+    mod_inkbleedSize = 8;
+    mod_inkbleedSpeed = 0;
+    mod_inkbleedSeed = 0;
+    mod_smokeAmount = 0;
+    mod_smokeAngle = 0;
+    mod_smokeSpeed = 20;
+    mod_smokeTurb = 8;
+    mod_smokeSeed = 0;
     mod_halftoneSize = 0;
     mod_halftoneAngle = 45;
     mod_halftoneShape = 0;
@@ -3510,6 +3520,16 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_fillMode == s.mod_fillMode
            && mod_fillSpeed == s.mod_fillSpeed
            && mod_fillFeather == s.mod_fillFeather
+           && mod_inkbleedAmount == s.mod_inkbleedAmount
+           && mod_inkbleedDir == s.mod_inkbleedDir
+           && mod_inkbleedSize == s.mod_inkbleedSize
+           && mod_inkbleedSpeed == s.mod_inkbleedSpeed
+           && mod_inkbleedSeed == s.mod_inkbleedSeed
+           && mod_smokeAmount == s.mod_smokeAmount
+           && mod_smokeAngle == s.mod_smokeAngle
+           && mod_smokeSpeed == s.mod_smokeSpeed
+           && mod_smokeTurb == s.mod_smokeTurb
+           && mod_smokeSeed == s.mod_smokeSeed
            && mod_halftoneSize == s.mod_halftoneSize
            && mod_halftoneAngle == s.mod_halftoneAngle
            && mod_halftoneShape == s.mod_halftoneShape
@@ -3680,6 +3700,16 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_fillMode = s.mod_fillMode;
     mod_fillSpeed = s.mod_fillSpeed;
     mod_fillFeather = s.mod_fillFeather;
+    mod_inkbleedAmount = s.mod_inkbleedAmount;
+    mod_inkbleedDir = s.mod_inkbleedDir;
+    mod_inkbleedSize = s.mod_inkbleedSize;
+    mod_inkbleedSpeed = s.mod_inkbleedSpeed;
+    mod_inkbleedSeed = s.mod_inkbleedSeed;
+    mod_smokeAmount = s.mod_smokeAmount;
+    mod_smokeAngle = s.mod_smokeAngle;
+    mod_smokeSpeed = s.mod_smokeSpeed;
+    mod_smokeTurb = s.mod_smokeTurb;
+    mod_smokeSeed = s.mod_smokeSeed;
     mod_halftoneSize = s.mod_halftoneSize;
     mod_halftoneAngle = s.mod_halftoneAngle;
     mod_halftoneShape = s.mod_halftoneShape;
