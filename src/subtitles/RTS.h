@@ -245,7 +245,7 @@ public:
     double m_echoDx, m_echoDy, m_echoFalloff;
     double m_reflectStrength, m_reflectGap, m_reflectFade;
     double m_glitchIntensity, m_glitchSpeed;
-    double m_rippleAmp, m_rippleFreq, m_rippleSpeed;
+    double m_rippleAmp, m_rippleFreq, m_rippleSpeed, m_rippleCx, m_rippleCy;
     double m_furAmount, m_furSpeed;
     double m_tearAmount, m_tearSeed, m_tearCount;
     double m_dissolveAmount, m_dissolveSeed, m_dissolveSize;

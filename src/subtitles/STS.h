@@ -322,6 +322,8 @@ public:
     double      mod_rippleAmp;
     double      mod_rippleFreq;
     double      mod_rippleSpeed;
+    double      mod_rippleCx;
+    double      mod_rippleCy;
     double      mod_furAmount;
     double      mod_furSpeed;
     double      mod_tearAmount;

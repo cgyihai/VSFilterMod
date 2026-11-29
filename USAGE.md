@@ -314,9 +314,15 @@ Whole-line red/blue channel offset — 3D-glasses / impact-frame energy.
 
 ## Displacement and distortion
 
-### 🆕 `\ripple([amp[,freq[,speed]]])` — water ripple
+### 🆕 `\ripple([amp[,freq[,speed[,cx,cy]]]])` — water ripple
 
-Horizontal sine shear: rows displace sideways as the wave travels — water-surface wobble. `speed` 0 freezes the wave.
+Sine shear: rows displace sideways as the wave travels — water-surface wobble. `speed` is **waves per second** (0 freezes, use 0.5~3). **Passing cx,cy (event-box UV 0~1) switches to radial mode**: circular ripples emanate from any center point.
+
+```ass
+\ripple(10,80,1.5)              <- fast large waves
+\ripple(8,60,1,0.5,0.5)         <- radial: emanate from text center
+\ripple(8,60,1,0,0)             <- radial: emanate from top-left corner
+```
 
 ### 🆕 `\fur([amount[,speed]])` — fur edges
 

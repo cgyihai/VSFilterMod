@@ -3342,6 +3342,8 @@ void STSStyle::SetDefault()
     mod_rippleAmp = 0;
     mod_rippleFreq = 0;
     mod_rippleSpeed = 0;
+    mod_rippleCx = -1.0e300;
+    mod_rippleCy = -1.0e300;
     mod_furAmount = 0;
     mod_furSpeed = 0;
     mod_tearAmount = 0;
@@ -3453,6 +3455,8 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_rippleAmp == s.mod_rippleAmp
            && mod_rippleFreq == s.mod_rippleFreq
            && mod_rippleSpeed == s.mod_rippleSpeed
+           && mod_rippleCx == s.mod_rippleCx
+           && mod_rippleCy == s.mod_rippleCy
            && mod_furAmount == s.mod_furAmount
            && mod_furSpeed == s.mod_furSpeed
            && mod_tearAmount == s.mod_tearAmount
@@ -3589,6 +3593,8 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_rippleAmp = s.mod_rippleAmp;
     mod_rippleFreq = s.mod_rippleFreq;
     mod_rippleSpeed = s.mod_rippleSpeed;
+    mod_rippleCx = s.mod_rippleCx;
+    mod_rippleCy = s.mod_rippleCy;
     mod_furAmount = s.mod_furAmount;
     mod_furSpeed = s.mod_furSpeed;
     mod_tearAmount = s.mod_tearAmount;

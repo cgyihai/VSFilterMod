@@ -41,7 +41,7 @@ Dialogue: 0,0:01:28.00,0:01:32.00,Demo,crt,0,0,0,,{\an5\pos(960,540)\fs250\crt(8
 Dialogue: 0,0:01:32.00,0:01:36.00,Demo,reflect,0,0,0,,{\an5\pos(960,540)\fs250\reflect(55,6,80)}Hello 你好
 Dialogue: 0,0:01:36.00,0:01:40.00,Demo,glitch,0,0,0,,{\an5\pos(960,540)\fs250\glitch(60,10)}Hello 你好
 Dialogue: 0,0:01:40.00,0:01:44.00,Demo,rgb,0,0,0,,{\an5\pos(960,540)\fs250\rgb(8)}Hello 你好
-Dialogue: 0,0:01:44.00,0:01:48.00,Demo,ripple,0,0,0,,{\an5\pos(960,540)\fs250\ripple(12,200,80)}Hello 你好
+Dialogue: 0,0:01:44.00,0:01:48.00,Demo,ripple,0,0,0,,{\an5\pos(960,540)\fs250\ripple(10,160,1.2)}Hello 你好
 Dialogue: 0,0:01:48.00,0:01:52.00,Demo,fur,0,0,0,,{\an5\pos(960,540)\fs250\fur(8,6)}Hello 你好
 Dialogue: 0,0:01:52.00,0:01:56.00,Demo,mesh,0,0,0,,{\an5\pos(960,540)\fs250\mesh(80)\t(2000,3800,\mesh(-80))}Hello 你好
 Dialogue: 0,0:01:56.00,0:02:00.00,Demo,tear,0,0,0,,{\an5\pos(960,540)\fs250\tear(0)\t(1000,3000,\tear(80))}Hello 你好
