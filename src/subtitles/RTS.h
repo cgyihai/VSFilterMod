@@ -251,6 +251,7 @@ public:
     double m_dissolveAmount, m_dissolveSeed, m_dissolveSize;
     double m_assembleAmount, m_assembleSeed, m_assembleSize;
     double m_meshAmount, m_meshCx, m_meshCy, m_meshRadius;
+    double m_particlesAmount, m_particlesShape, m_particlesSize, m_particlesAngle, m_particlesSpread, m_particlesStagger, m_particlesSizeend, m_particlesFade, m_particlesSeed;
     int m_matteMode;
     int m_matteOffset;
 #endif

@@ -581,6 +581,23 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
   统一宽度再比。
 - 九批路线图全部完成：m030-m039，跨树 v1.22-v1.31，Windows v2.23-v2.32。
 
+## patch m043: particles 粒子系统（v1.34.0 / Windows v2.35.0）
+
+- `\ particles(amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]])`
+  前向散射粒子引擎——与位移引擎的反向采集相反，粒子是**逐粒子正向绘制**：
+  网格采样含墨格子→粒子携带平均色→噪声方向扇形飞行→形状光栅化。
+- 汇聚/消散同一引擎：amount 动画方向决定聚散，无需 mode 参数。
+- **合成器架构教训**：粒子引擎是首个前向散射效果——逐粒子遍历其形状 bbox
+  逐像素覆盖合成（OverPixel 复用），与反向采集的逐帧扫描行结构完全不同。
+- 逐像素数学用 double 基本运算+sqrt（IEEE 正确舍入跨平台位精确），
+  cos/sin 每粒子每帧一次（DetCos/DetSin vs libm 惯例）；三角形用绕序无关
+  的同号判定边函数；星形用 |cos2θ|=(dx²-dy²)/(dx²+dy²) 免三角。
+- **预乘 alpha 缩放陷阱**：颜色通道缩放因子=cov×travelAlpha（不含源不透明度——
+  预乘色已含），不透明度才乘 cell 均值——混用会双重计数致边缘变暗。
+- 脚本幂等教训：实现脚本中途 assert 失败会留下部分写入，重跑导致重复定义——
+  STS 三处（默认/相等/拷贝）需去重检查。
+- 粒子数上限 8192 网格自动粗化；amount 0 恒等透传位精确（汇聚终点连续性）。
+
 ## patch m041: extrude 颜色/渐变 + tear 多缝（v1.33.0 / Windows v2.34.0）
 
 - `\extrude(depth[,angle[,color[,fade]]])`：color 独立挤出色（默认 -1=阴影色），

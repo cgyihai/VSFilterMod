@@ -345,6 +345,15 @@ like a convex lens (bulge), negative pinches towards the centre, 0 disables
 through unchanged and the amount is `\t`-animatable — animate it for
 liquid zoom-in/out transitions.
 
+### `\particles(amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]])` — particle system
+
+Text scatters or gathers as square/circle/star/triangle particles (shape 0-3).
+`amount` is the travel distance in px (bare = 60, 0 = formed); `angle`/`spread`
+the direction fan in degrees, `stagger` the vanish-time spread, `size`/`sizeend`
+the spawn and far sizes, `fade` the vanish window (0 = never), `seed` the noise.
+Gather and scatter are one engine — animating amount down to zero gathers in.
+See the [usage guide](USAGE.md).
+
 ### `\tear([amount[,seed[,count]]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — tear/dissolve/assemble
 
 `\tear` splits the event along `count` jagged vertical noise

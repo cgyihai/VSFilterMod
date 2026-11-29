@@ -2,7 +2,22 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.34.0
+
+### New effect tags
+
+- \particles([amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]]) --
+  forward-scatter particle system: the event is sampled on a grid and
+  inked cells fly apart as square/circle/star/triangle particles.
+  `amount` is the travel distance in px (bare = 60, 0 = formed,
+  \t-animatable: animate down to zero for gather-in, up for
+  scatter-out). `angle`/`spread` steer the flight direction fan in
+  degrees, `stagger` spreads the per-particle vanish thresholds,
+  `size`/`sizeend` the spawn and far sizes, `fade` the vanish window
+  (0 = never fade). Static amounts give a frozen poster look.
+
 ## 1.33.0
+
 
 ### Enhanced effect tags
 

@@ -337,6 +337,15 @@ public:
     double      mod_meshCx;
     double      mod_meshCy;
     double      mod_meshRadius;
+    double      mod_particlesAmount;
+    double      mod_particlesShape;
+    double      mod_particlesSize;
+    double      mod_particlesAngle;
+    double      mod_particlesSpread;
+    double      mod_particlesStagger;
+    double      mod_particlesSizeend;
+    double      mod_particlesFade;
+    double      mod_particlesSeed;
     double mod_arcRadius;
     double mod_arcAngle;
     double mod_waveAmp;

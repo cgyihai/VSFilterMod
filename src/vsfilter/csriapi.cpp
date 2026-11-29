@@ -492,6 +492,11 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "圆柱曲面文字，半径输出像素/起始角度/转速度每秒，0关闭"
     },
     {
+      "name": "particles",
+      "signature": "\\particles([amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]])",
+      "help": "粒子系统：方块/圆形/星形/三角粒子汇聚消散，方向/大小/消失时间可调"
+    },
+    {
       "name": "mesh",
       "signature": "\\mesh([amount[,cx,cy[,radius]]])",
       "help": "径向透镜扭曲：正值凸镜放大负值捏缩，cx/cy 中心 UV，radius 半径像素"

@@ -490,6 +490,189 @@ static void CompositeTearCanvas(const std::vector<unsigned int>& scratch, SubPic
     }
 }
 
+/* \particles: forward-scatter particle system. The event canvas is sampled
+ * on a grid of `size` px cells; cells with ink spawn one particle carrying
+ * the opacity-weighted average colour. Each particle flies from its home
+ * cell centre along a noise-jittered direction fan (angle +/- spread/2) for
+ * amount*reach pixels, shrinking from size toward sizeend over the first
+ * 100px of travel and fading out inside a noise-staggered vanish window.
+ * amount is the progress proxy in pixels: positive scatters, animating it
+ * down to zero is the gather-in transition. Shapes: 0 square, 1 circle,
+ * 2 four-point star, 3 triangle. All integer compositing; trig is confined
+ * to one evaluation per particle per frame and rounded into Q8. */
+static void CompositeParticlesCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
+                                     const CRect& bbox, double amount, int shape, double size,
+                                     double angle, double spread, double stagger, double sizeend,
+                                     double fade, unsigned int seed)
+{
+    if(bbox.IsRectEmpty() || amount == 0) return;
+    if(size < 1) size = 1;
+    if(size > 32) size = 32;
+    if(sizeend < 0.5) sizeend = 0.5;
+    int g = (int)(size + 0.5);
+    if(g < 1) g = 1;
+    /* particle count cap: coarsen the grid past 8192 cells. */
+    const int bw = (int)(bbox.right - bbox.left);
+    const int bh = (int)(bbox.bottom - bbox.top);
+    while(g < 64 && ((bw + g - 1) / g) * ((bh + g - 1) / g) > 8192)
+        g++;
+    const double erad = angle * (3.14159265358979323846 / 180.0);
+    const double spreadrad = spread * (3.14159265358979323846 / 180.0);
+    const int xmax = (int)spd.w, ymax = (int)spd.h;
+    const double absamount = amount < 0 ? -amount : amount;
+    for(int gy = 0; gy * g < bh; gy++)
+    {
+        for(int gx = 0; gx * g < bw; gx++)
+        {
+            /* average the cell in premultiplied space. */
+            const int cx0 = (int)bbox.left + gx * g;
+            const int cy0 = (int)bbox.top + gy * g;
+            long long sb = 0, sg = 0, sr = 0, sa = 0;
+            int cnt = 0;
+            for(int yy = 0; yy < g; yy++)
+            {
+                const int sy = cy0 + yy;
+                if(sy < 0 || sy >= ymax) continue;
+                for(int xx = 0; xx < g; xx++)
+                {
+                    const int sx = cx0 + xx;
+                    if(sx < 0 || sx >= xmax) continue;
+                    const unsigned int px = scratch[(size_t)sy * xmax + sx];
+                    const unsigned int opacity = 0xff - (px >> 24);
+                    sb += (px & 0xff);
+                    sg += ((px >> 8) & 0xff);
+                    sr += ((px >> 16) & 0xff);
+                    sa += opacity;
+                    cnt++;
+                }
+            }
+            if(!cnt || sa / cnt < 6) continue; /* empty cell: no particle */
+            /* per-particle noise channels. */
+            const int nDir = vn_pixel(gx * 7 + 1, gy * 7 + 3, seed);
+            const int nReach = vn_pixel(gx * 5 + 11, gy * 5 + 7, seed + 0x51u);
+            const int nTh = vn_pixel(gx * 3 + 5, gy * 3 + 13, seed + 0xa3u);
+            const int nSpin = vn_pixel(gx * 9 + 2, gy * 9 + 6, seed + 0x39u);
+            /* direction fan: angle +/- spread/2, jittered per particle. */
+            const double theta = erad + ((double)(nDir - 128) / 128.0) * spreadrad * 0.5;
+            const double dxu = vsfm::DetCos(theta), dyu = vsfm::DetSin(theta);
+            const double reach = 0.35 + 0.65 * (double)nReach / 255.0;
+            const double travel = amount * reach;
+            const double hx = cx0 + g * 0.5, hy = cy0 + g * 0.5;
+            const double px2 = hx + dxu * travel, py2 = hy + dyu * travel;
+            /* size curve over the first 100px of travel. */
+            double frac = (travel < 0 ? -travel : travel) / 100.0;
+            if(frac > 1) frac = 1;
+            const double csize = size + (sizeend - size) * frac;
+            /* vanish window keyed on amount: visible until amount passes the
+             * noise threshold within [0,stagger], then fades over `fade`
+             * amount-units. fade<=0 never fades. */
+            double alpha = 1.0;
+            if(fade > 0)
+            {
+                const double th = (double)nTh / 255.0 * stagger;
+                alpha = (th + fade - absamount) / fade;
+                if(alpha > 1) alpha = 1;
+                if(alpha <= 0) continue;
+            }
+            const int ascale = (int)(alpha * (double)(sa / cnt) + 0.5); /* 0..255 mean opacity x fade */
+            if(ascale <= 0) continue;
+            /* rasterize the shape with a 1px antialiased edge. per-pixel
+             * math is double: only IEEE basic ops + sqrt, both correctly
+             * rounded and bit-exact across platforms; the final coverage
+             * is rounded once into integer compositing. */
+            const double h = csize * 0.5;
+            if(h < 0.6) continue;
+            const int x0 = (int)floor(px2 - h - 1.0), x1 = (int)floor(px2 + h + 1.0);
+            const int y0 = (int)floor(py2 - h - 1.0), y1 = (int)floor(py2 + h + 1.0);
+            const int rot90 = nSpin & 3;
+            const double pb = (double)sb / cnt, pg = (double)sg / cnt, pr = (double)sr / cnt;
+            const double meanOp = (double)sa / cnt; /* 0..255 */
+            for(int yy = y0; yy <= y1; yy++)
+            {
+                if(yy < 0 || yy >= ymax) continue;
+                unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + yy * spd.pitch);
+                for(int xx = x0; xx <= x1; xx++)
+                {
+                    if(xx < 0 || xx >= xmax) continue;
+                    double dx = xx + 0.5 - px2;
+                    double dy = yy + 0.5 - py2;
+                    for(int r = 0; r < rot90; r++)
+                    {
+                        const double tmp = dx;
+                        dx = -dy;
+                        dy = tmp;
+                    }
+                    const double adx = dx < 0 ? -dx : dx;
+                    const double ady = dy < 0 ? -dy : dy;
+                    double edge; /* signed distance-ish to the shape boundary, px */
+                    if(shape == 1)
+                    {
+                        edge = h - sqrt(dx * dx + dy * dy);
+                    }
+                    else if(shape == 2)
+                    {
+                        /* four-point star: radius modulated trig-free by
+                         * |cos2theta| = |dx2-dy2|/(dx2+dy2); spikes on the
+                         * axes, concave diagonals. */
+                        const double d2 = dx * dx + dy * dy;
+                        if(d2 < 1e-9)
+                            edge = h;
+                        else
+                        {
+                            double c2 = (dx * dx - dy * dy) / d2;
+                            if(c2 < 0) c2 = -c2;
+                            const double rr = h * (0.35 + 0.65 * c2);
+                            edge = rr - sqrt(d2);
+                        }
+                    }
+                    else if(shape == 3)
+                    {
+                        /* triangle, apex up: vertices (0,-h) (-0.9h,0.6h)
+                         * (0.9h,0.6h); edge functions normalised to px. */
+                        const double ax = 0.0, ay = -h;
+                        const double bx = -0.9 * h, by = 0.6 * h;
+                        const double cxv = 0.9 * h, cyv = 0.6 * h;
+                        const double la = sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+                        const double lb = sqrt((cxv - bx) * (cxv - bx) + (cyv - by) * (cyv - by));
+                        const double lc = sqrt((ax - cxv) * (ax - cxv) + (ay - cyv) * (ay - cyv));
+                        const double c1 = ((bx - ax) * (dy - ay) - (by - ay) * (dx - ax)) / la;
+                        const double c2 = ((cxv - bx) * (dy - by) - (cyv - by) * (dx - bx)) / lb;
+                        const double c3 = ((ax - cxv) * (dy - cyv) - (ay - cyv) * (dx - cxv)) / lc;
+                        /* winding-independent: inside when all signs agree. */
+                        const double m1 = c1 < 0 ? -c1 : c1;
+                        const double m2 = c2 < 0 ? -c2 : c2;
+                        const double m3 = c3 < 0 ? -c3 : c3;
+                        double mag = m1 < m2 ? m1 : m2;
+                        if(m3 < mag) mag = m3;
+                        const bool in1 = c1 >= 0, in2 = c2 >= 0, in3 = c3 >= 0;
+                        edge = (in1 == in2 && in2 == in3) ? mag : -mag;
+                    }
+                    else
+                    {
+                        const double ex = h - adx;
+                        const double ey = h - ady;
+                        edge = ex < ey ? ex : ey;
+                    }
+                    double covf = edge + 0.5;
+                    if(covf <= 0) continue;
+                    if(covf > 1) covf = 1;
+                    /* composite: premultiplied colour scales by coverage x
+                     * travel alpha; opacity additionally by the cell mean. */
+                    const double cscale = covf * alpha;
+                    const unsigned int ob = (unsigned int)(pb * cscale + 0.5);
+                    const unsigned int og = (unsigned int)(pg * cscale + 0.5);
+                    const unsigned int orr = (unsigned int)(pr * cscale + 0.5);
+                    const unsigned int opacity = (unsigned int)(meanOp * cscale + 0.5);
+                    if(!opacity) continue;
+                    const unsigned int spx = (ob > 255 ? 255 : ob) | ((og > 255 ? 255 : og) << 8)
+                                           | ((orr > 255 ? 255 : orr) << 16) | ((0xff - opacity) << 24);
+                    OverPixel(drow, xx, spx);
+                }
+            }
+        }
+    }
+}
+
 /* \dissolve: blocks vanish in noise order. amount is the percent dissolved:
  * a block is visible when its noise byte scaled to percent >= amount. */
 static void CompositeDissolveCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
@@ -3147,6 +3330,15 @@ CSubtitle::CSubtitle()
     m_tearAmount = 0;
     m_tearSeed = 0;
     m_tearCount = 1;
+    m_particlesAmount = 0;
+    m_particlesShape = 0;
+    m_particlesSize = 4;
+    m_particlesAngle = 90;
+    m_particlesSpread = 60;
+    m_particlesStagger = 50;
+    m_particlesSizeend = 2;
+    m_particlesFade = 30;
+    m_particlesSeed = 0;
     m_dissolveAmount = 0;
     m_dissolveSeed = 0;
     m_dissolveSize = 4;
@@ -4339,6 +4531,11 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         else if(!cmd.Find(L"pos"))
             ;
         else if(!cmd.Find(L"path"))
+            ;
+        else if(!cmd.Find(L"particles") && cmd.GetLength() > 9
+                && ((cmd[9] >= '0' && cmd[9] <= '9') || cmd[9] == '-' || cmd[9] == '+' || cmd[9] == '.'))
+            params.Add(cmd.Mid(9)), cmd = cmd.Left(9);
+        else if(!cmd.Find(L"particles"))
             ;
         else if(!cmd.Find(L"p"))
             params.Add(cmd.Mid(1)), cmd = cmd.Left(1);
@@ -5540,6 +5737,77 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 sub->m_tearAmount = style.mod_tearAmount;
                 sub->m_tearSeed = style.mod_tearSeed;
                 sub->m_tearCount = style.mod_tearCount;
+            }
+#endif
+        }
+        else if(cmd == L"particles")
+        {
+#ifdef _VSMOD // patch m043. particles
+            /* \\particles(amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]]):
+             * forward-scatter particle system. amount = lead-particle travel
+             * px (bare = 60, 0 = formed/off, \\t-animatable — animate down to
+             * zero for gather-in, up for scatter-out). shape 0 square 1 circle
+             * 2 star 3 triangle. size base particle px (grid spacing),
+             * angle/spread the flight direction fan in degrees, stagger the
+             * vanish-threshold spread 0-100, sizeend the far size px, fade the
+             * vanish window in amount units (0 = never fade), seed the noise. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_particlesAmount = 60;
+                style.mod_particlesShape = 0;
+                style.mod_particlesSize = 4;
+                style.mod_particlesAngle = 90;
+                style.mod_particlesSpread = 60;
+                style.mod_particlesStagger = 50;
+                style.mod_particlesSizeend = 2;
+                style.mod_particlesFade = 30;
+                style.mod_particlesSeed = 0;
+            }
+            else
+            {
+                const double amount = vsfm::WcsToD(params[0], NULL);
+                const double shape = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 0.0;
+                const double size = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 4.0;
+                const double angle = params.GetCount() > 3 ? vsfm::WcsToD(params[3], NULL) : 90.0;
+                const double spread = params.GetCount() > 4 ? vsfm::WcsToD(params[4], NULL) : 60.0;
+                const double stagger = params.GetCount() > 5 ? vsfm::WcsToD(params[5], NULL) : 50.0;
+                const double sizeend = params.GetCount() > 6 ? vsfm::WcsToD(params[6], NULL) : 2.0;
+                const double fade = params.GetCount() > 7 ? vsfm::WcsToD(params[7], NULL) : 30.0;
+                const double seed = params.GetCount() > 8 ? vsfm::WcsToD(params[8], NULL) : 0.0;
+                style.mod_particlesAmount = CalcAnimation(amount, style.mod_particlesAmount, fAnimate);
+                style.mod_particlesShape = CalcAnimation(shape, style.mod_particlesShape, fAnimate);
+                style.mod_particlesSize = CalcAnimation(size, style.mod_particlesSize, fAnimate);
+                style.mod_particlesAngle = CalcAnimation(angle, style.mod_particlesAngle, fAnimate);
+                style.mod_particlesSpread = CalcAnimation(spread, style.mod_particlesSpread, fAnimate);
+                style.mod_particlesStagger = CalcAnimation(stagger, style.mod_particlesStagger, fAnimate);
+                style.mod_particlesSizeend = CalcAnimation(sizeend, style.mod_particlesSizeend, fAnimate);
+                style.mod_particlesFade = CalcAnimation(fade, style.mod_particlesFade, fAnimate);
+                style.mod_particlesSeed = seed;
+                /* clamps */
+                if(style.mod_particlesAmount > 4096) style.mod_particlesAmount = 4096;
+                if(style.mod_particlesAmount < -4096) style.mod_particlesAmount = -4096;
+                if(style.mod_particlesShape < 0) style.mod_particlesShape = 0;
+                if(style.mod_particlesShape > 3) style.mod_particlesShape = 3;
+                if(style.mod_particlesSize < 1) style.mod_particlesSize = 1;
+                if(style.mod_particlesSize > 64) style.mod_particlesSize = 64;
+                if(style.mod_particlesSpread < 0) style.mod_particlesSpread = 0;
+                if(style.mod_particlesSpread > 360) style.mod_particlesSpread = 360;
+                if(style.mod_particlesStagger < 0) style.mod_particlesStagger = 0;
+                if(style.mod_particlesStagger > 100) style.mod_particlesStagger = 100;
+                if(style.mod_particlesSizeend < 0.5) style.mod_particlesSizeend = 0.5;
+                if(style.mod_particlesFade < 0) style.mod_particlesFade = 0;
+            }
+            if(sub)
+            {
+                sub->m_particlesAmount = style.mod_particlesAmount;
+                sub->m_particlesShape = style.mod_particlesShape;
+                sub->m_particlesSize = style.mod_particlesSize;
+                sub->m_particlesAngle = style.mod_particlesAngle;
+                sub->m_particlesSpread = style.mod_particlesSpread;
+                sub->m_particlesStagger = style.mod_particlesStagger;
+                sub->m_particlesSizeend = style.mod_particlesSizeend;
+                sub->m_particlesFade = style.mod_particlesFade;
+                sub->m_particlesSeed = style.mod_particlesSeed;
             }
 #endif
         }
@@ -6830,7 +7098,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0)
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0)
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -7670,7 +7938,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -7877,10 +8145,34 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     accset = true;
                 }
             }
+            if(s->m_particlesAmount != 0)
+            {
+                /* patch m043. particles replace the main copy. */
+                CompositeParticlesCanvas(evtPixels, spd, localBBox, s->m_particlesAmount,
+                                         (int)(s->m_particlesShape + 0.5), s->m_particlesSize,
+                                         s->m_particlesAngle, s->m_particlesSpread,
+                                         s->m_particlesStagger, s->m_particlesSizeend,
+                                         s->m_particlesFade,
+                                         0x6b1du + (unsigned int)(s->m_particlesSeed + 0.5));
+                const int margin = (int)(s->m_particlesAmount < 0 ? -s->m_particlesAmount : s->m_particlesAmount)
+                                 + (int)(s->m_particlesSize > s->m_particlesSizeend ? s->m_particlesSize : s->m_particlesSizeend) + 4;
+                CRect clipped(localBBox);
+                clipped.left -= margin; clipped.right += margin;
+                clipped.top -= margin; clipped.bottom += margin;
+                if(clipped.left < 0) clipped.left = 0;
+                if(clipped.top < 0) clipped.top = 0;
+                if(clipped.right > spd.w) clipped.right = spd.w;
+                if(clipped.bottom > spd.h) clipped.bottom = spd.h;
+                if(!clipped.IsRectEmpty())
+                {
+                    acc = accset ? (acc | clipped) : clipped;
+                    accset = true;
+                }
+            }
             /* the main copy is skipped when any canvas-replacing effect ran. */
             if(s->m_glitchIntensity <= 0 && s->m_rippleAmp <= 0 && s->m_furAmount <= 0
                && s->m_tearAmount == 0 && s->m_dissolveAmount == 0 && s->m_assembleAmount == 0
-               && s->m_meshAmount == 0)
+               && s->m_meshAmount == 0 && s->m_particlesAmount == 0)
             {
                 CompositeEchoCanvas(evtPixels, spd, 0, 0, 256, localBBox);
                 CRect clipped(localBBox);

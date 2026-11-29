@@ -2,7 +2,19 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.34.0
+
+### 新特效标签
+
+- \particles([amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]]) ——
+  前向散射粒子系统：事件按网格采样，含墨格子化作方块/圆形/星形/三角
+  粒子飞散。amount 为飞行距离像素（裸标签=60，0=成形，\t 可动画——
+  动画降到 0 即汇聚转场，升高即消散）。angle/spread 控制飞行方向扇形
+  （度），stagger 控制粒子消失时刻散布，size/sizeend 为生成处与远处
+  大小，fade 为消失窗口（0=永不消失）。静态 amount 即冻结海报效果。
+
 ## 1.33.0
+
 
 ### 特效标签增强
 

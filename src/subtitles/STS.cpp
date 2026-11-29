@@ -3357,6 +3357,15 @@ void STSStyle::SetDefault()
     mod_meshCx = 0.5;
     mod_meshCy = 0.5;
     mod_meshRadius = 0;
+    mod_particlesAmount = 0;
+    mod_particlesShape = 0;
+    mod_particlesSize = 4;
+    mod_particlesAngle = 90;
+    mod_particlesSpread = 60;
+    mod_particlesStagger = 50;
+    mod_particlesSizeend = 2;
+    mod_particlesFade = 30;
+    mod_particlesSeed = 0;
     mod_arcRadius = 0;
     mod_arcAngle = 0;
     mod_waveAmp = 0;
@@ -3459,6 +3468,15 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_meshCx == s.mod_meshCx
            && mod_meshCy == s.mod_meshCy
            && mod_meshRadius == s.mod_meshRadius
+           && mod_particlesAmount == s.mod_particlesAmount
+           && mod_particlesShape == s.mod_particlesShape
+           && mod_particlesSize == s.mod_particlesSize
+           && mod_particlesAngle == s.mod_particlesAngle
+           && mod_particlesSpread == s.mod_particlesSpread
+           && mod_particlesStagger == s.mod_particlesStagger
+           && mod_particlesSizeend == s.mod_particlesSizeend
+           && mod_particlesFade == s.mod_particlesFade
+           && mod_particlesSeed == s.mod_particlesSeed
            && mod_arcRadius == s.mod_arcRadius
            && mod_arcAngle == s.mod_arcAngle
            && mod_waveAmp == s.mod_waveAmp
@@ -3586,6 +3604,15 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_meshCx = s.mod_meshCx;
     mod_meshCy = s.mod_meshCy;
     mod_meshRadius = s.mod_meshRadius;
+    mod_particlesAmount = s.mod_particlesAmount;
+    mod_particlesShape = s.mod_particlesShape;
+    mod_particlesSize = s.mod_particlesSize;
+    mod_particlesAngle = s.mod_particlesAngle;
+    mod_particlesSpread = s.mod_particlesSpread;
+    mod_particlesStagger = s.mod_particlesStagger;
+    mod_particlesSizeend = s.mod_particlesSizeend;
+    mod_particlesFade = s.mod_particlesFade;
+    mod_particlesSeed = s.mod_particlesSeed;
     mod_arcRadius = s.mod_arcRadius;
     mod_arcAngle = s.mod_arcAngle;
     mod_waveAmp = s.mod_waveAmp;

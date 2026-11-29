@@ -2,7 +2,20 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | **한국어**
 
+## 1.34.0
+
+### 새 이펙트 태그
+
+- \particles([amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]]) ——
+  순방향 산란 파티클 시스템: 이벤트를 그리드로 샘플링해 잉크 셀이
+  사각/원/별/삼각 파티클로 비산. amount는 비행 거리 px(기본=60,
+  0=성형, \t 애니메이션——0으로 내리면 수렴 인, 올리면 비산).
+  angle/spread로 비행 방향 부채꼴(도), stagger로 소실 시점 분산,
+  size/sizeend로 생성/원방 크기, fade로 소실 윈도우(0=소실 없음).
+  정적 amount는 동결 포스터 룩.
+
 ## 1.33.0
+
 
 ### 이펙트 태그 강화
 

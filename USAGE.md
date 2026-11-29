@@ -346,6 +346,34 @@ Convex magnify / pinch lens — liquify, magnifying glass, funhouse mirror.
 
 All three share the "amount is progress" semantics: **animating amount is the transition** — programmatic MV-title transitions.
 
+### 🆕 `\particles([amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]])` — particle system
+
+Text turns into flying/gathering particles — a true particle engine
+(unlike assemble's rigid grid shards). **Gather and scatter are the same
+engine**: animating amount down to zero gathers, up scatters.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| amount | px | 60 | travel distance (0 = formed/off), `\t`-animated for transitions |
+| shape | 0-3 | 0 | particle shape: 0 square, 1 circle, 2 star, 3 triangle |
+| size | px | 4 | particle size at spawn |
+| angle | deg | 90 | flight direction (0 = right, 90 = down) |
+| spread | deg | 60 | direction fan (±spread/2) |
+| stagger | 0-100 | 50 | vanish-time spread: higher = more staggered disappearing |
+| sizeend | px | 2 | far-end size (shrinks/grows over travel) |
+| fade | px | 30 | vanish window width (0 = never fade) |
+| seed | number | 0 | particle randomness seed |
+
+```ass
+{\particles()}                                        ← default frozen scatter (poster look)
+{\particles(80,2,5,90,60,50,2,30)\t(\particles(0,2,5,90,60,50,2,30))}   ← star particles gather in
+{\particles(0,1,4)\t(\particles(120,1,4))}          ← circle particle scatter-out
+{\particles(60,0,6,0,20)}                             ← square jet to the right
+```
+
+**Note**: repeat the design parameters at both ends of `\t` (ASS convention);
+a static amount gives a frozen particle poster.
+
 ### 🆕 `\tear([amount[,seed[,count]]])` — paper tear
 
 `count` jagged noise seams (1-8, default 1) cut the text into count+1 pieces fanning apart by `amount` pixels.
@@ -542,6 +570,7 @@ A: All effects are optimised for real-time per-frame rendering (noise caching, z
 | `\ripple([a[,f[,s]]])` | water ripple | row sine shear |
 | `\fur([amt[,spd]])` | fur edges | edge fuzz |
 | `\mesh([amt[,cx,cy[,r]]])` | lens distortion | bulge / pinch |
+| `\particles(amt[,...])` | particles | shaped gather/scatter |
 | `\tear([amt[,seed[,n]]])` | tear | multi-seam paper rip |
 | `\dissolve([amt[,seed[,sz]]])` | dissolve | block vanish |
 | `\assemble([amt[,seed[,sz]]])` | assemble | shard gather transition |

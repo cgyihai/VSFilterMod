@@ -2,7 +2,21 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | **日本語** | [한국어](CHANGELOG.ko.md)
 
+## 1.34.0
+
+### 新エフェクトタグ
+
+- \particles([amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]]) ——
+  前向散乱パーティクルシステム: イベントをグリッドサンプリングし、
+  インクのあるセルが四角/円/星/三角のパーティクルとして飛散。
+  amount は飛行距離px(裸タグ=60、0=成形、\t アニメ可——0 へ
+  アニメで収束イン、上昇で散乱)。angle/spread で飛行方向扇形(度)、
+  stagger で消失タイミング散布、size/sizeend で生成時と遠方の
+  サイズ、fade で消失ウィンドウ(0=消失なし)。静的 amount で
+  凍結ポスター風。
+
 ## 1.33.0
+
 
 ### エフェクトタグ強化
 

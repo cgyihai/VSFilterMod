@@ -300,6 +300,13 @@ count 上限 32。`\echo0` 关闭；`\t` 动画全部参数。事件级：
 半径输出像素（0 = bbox 较小边一半）。透镜外内容恒等不变，amount 支持
 `\t` 动画——动画它即液态缩放转场。
 
+### `\particles(amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]])` — 粒子系统
+
+文字化作方块/圆形/星形/三角粒子飞散或汇聚（shape 0-3）。amount 飞行距离像素
+（裸标签=60，0=成形）；angle/spread 方向扇形度数，stagger 消失时刻散布，
+size/sizeend 生成与远处大小，fade 消失窗口（0=永不消失），seed 随机种子。
+汇聚与消散同一引擎——`\t` 动画 amount 降 0 即汇聚转场。详见[使用文档](USAGE.zh-CN.md)。
+
 ### `\tear([amount[,seed[,count]]])` / `\dissolve([amount[,seed[,size]]])` / `\assemble([amount[,seed[,size]]])` — 撕裂/消散/聚散
 
 `\tear` 将事件沿 count 条锯齿噪声竖缝（1-8，默认 1）切成 count+1 片，
