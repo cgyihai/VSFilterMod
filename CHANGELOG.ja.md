@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | **日本語** | [한국어](CHANGELOG.ko.md)
 
+## 1.36.0
+
+### 新規エフェクトタグ
+
+- \fill([prog[,dir[,mode[,speed[,feather]]]]]) -- 方向フィル。dir 0 左から右
+  / 1 右から左 / 2 上から下 / 3 下から上。mode 0 カラースイープ / 1 リビール。
+  speed 自動進行 (%/秒)、feather ソフトエッジ。
+- \hue / \posterize / \grain / \erode / \crt が \t で補間されるように。
+
 ## 1.35.0
 
 ### 新規エフェクトタグ

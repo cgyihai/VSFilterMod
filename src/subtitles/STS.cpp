@@ -3352,6 +3352,11 @@ void STSStyle::SetDefault()
     mod_dissolveAmount = 0;
     mod_dissolveSeed = 0;
     mod_dissolveSize = 4;
+    mod_fillProg = 0;
+    mod_fillDir = 0;
+    mod_fillMode = 0;
+    mod_fillSpeed = 0;
+    mod_fillFeather = 0;
     mod_assembleAmount = 0;
     mod_assembleSeed = 0;
     mod_assembleSize = 16;
@@ -3463,6 +3468,11 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_tearSeed == s.mod_tearSeed
            && mod_tearCount == s.mod_tearCount
            && mod_dissolveAmount == s.mod_dissolveAmount
+           && mod_fillProg == s.mod_fillProg
+           && mod_fillDir == s.mod_fillDir
+           && mod_fillMode == s.mod_fillMode
+           && mod_fillSpeed == s.mod_fillSpeed
+           && mod_fillFeather == s.mod_fillFeather
            && mod_dissolveSeed == s.mod_dissolveSeed
            && mod_dissolveSize == s.mod_dissolveSize
            && mod_assembleAmount == s.mod_assembleAmount
@@ -3601,6 +3611,11 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_tearSeed = s.mod_tearSeed;
     mod_tearCount = s.mod_tearCount;
     mod_dissolveAmount = s.mod_dissolveAmount;
+    mod_fillProg = s.mod_fillProg;
+    mod_fillDir = s.mod_fillDir;
+    mod_fillMode = s.mod_fillMode;
+    mod_fillSpeed = s.mod_fillSpeed;
+    mod_fillFeather = s.mod_fillFeather;
     mod_dissolveSeed = s.mod_dissolveSeed;
     mod_dissolveSize = s.mod_dissolveSize;
     mod_assembleAmount = s.mod_assembleAmount;
@@ -4061,6 +4076,7 @@ void MOD_GRADIENT::clear()
     grainAmount = erodeAmount = erodeSeed = 0;
     crtMask = crtScan = 0;
     hueActive = 0;
+    hueDeg = 0;
     posterize = 0;
     memset(&color, 0, sizeof(color));
     memset(&colors, 0, sizeof(colors));

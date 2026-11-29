@@ -2,6 +2,20 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.36.0
+
+### 新增特效标签
+
+- \fill([prog[,dir[,mode[,speed[,feather]]]]]) -- 方向填充：prog 填充百分比，
+  dir 0 左到右/1 右到左/2 上到下/3 下到上，mode 0 扫色（变为副色，卡拉OK式）
+  或 1 显现，speed 自动推进（%/秒，0=静态用 \t），feather 柔边。
+  覆盖实心+描边+投影整体。
+
+### 动画正确性
+
+- \hue、\posterize、\grain、\erode、\crt 现在 \t 下逐帧插值
+  而非跳变：所有承载动态变换的特效参数逐帧求值（CalcAnimation 覆盖）。
+
 ## 1.35.0
 
 ### 新增特效标签

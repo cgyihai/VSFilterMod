@@ -1,5 +1,5 @@
 project('vsfiltermod', 'c', 'cpp',
-    version : '1.35.0',
+    version : '1.36.0',
     license : 'GPL-2.0-or-later',
     meson_version : '>=0.59.0',
     default_options : [
@@ -477,6 +477,12 @@ if get_option('tests')
                  args : [files('tests/flipcfade.py'),
                          vsfmrender.full_path(),
                          meson.current_build_dir() / 'flipcfade-test'],
+                 depends : [vsfmrender],
+                 timeout : 120)
+            test('fill', py,
+                 args : [files('tests/fill.py'),
+                         vsfmrender.full_path(),
+                         meson.current_build_dir() / 'fill-test'],
                  depends : [vsfmrender],
                  timeout : 120)
             test('crt', py,

@@ -532,6 +532,11 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "打字机逐字显现；延迟单位厘秒累积，空缺默认100"
     },
     {
+      "name": "fill",
+      "signature": "\\fill([prog[,dir[,mode[,speed[,feather]]]]])",
+      "help": "方向填充：扫色/显现，dir上下左右，speed自动进度，feather柔边"
+    },
+    {
       "name": "flip",
       "signature": "\\flip([dur[,stagger[,dir]]])",
       "help": "逐字翻正入场；dur/stagger厘秒，dir 0左1右2上3下"

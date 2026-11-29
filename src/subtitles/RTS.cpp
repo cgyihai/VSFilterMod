@@ -711,6 +711,88 @@ static void CompositeParticlesCanvas(const std::vector<unsigned int>& scratch, S
 
 /* \dissolve: blocks vanish in noise order. amount is the percent dissolved:
  * a block is visible when its noise byte scaled to percent >= amount. */
+/* patch m046. \fill: modulate the isolated event capture in place before any
+ * compositor runs, so every downstream copy (echo trails, reflections, the
+ * geometric replacement effects and the plain main copy) carries the fill.
+ * coverage is the filled-side fraction per pixel: mode 0 lerps rgb towards
+ * the secondary colour (alpha untouched), mode 1 scales opacity+rgb (reveal).
+ * dir 0 L->R, 1 R->L, 2 T->B, 3 B->T. feather softens the front in px. */
+static void ModulateFillCanvas(std::vector<unsigned int>& canvas, int w, int h,
+                               const CRect& bbox, double prog, int dir, int mode,
+                               double feather, COLORREF secondary)
+{
+    if(bbox.IsRectEmpty()) return;
+    if(prog < 0) prog = 0;
+    if(prog > 100) prog = 100;
+    const int top = (std::max)(0, (int)bbox.top);
+    const int bottom = (std::min)((int)h, (int)bbox.bottom);
+    const int left = (std::max)(0, (int)bbox.left);
+    const int right = (std::min)((int)w, (int)bbox.right);
+    const double bw = (double)(bbox.right - bbox.left);
+    const double bh = (double)(bbox.bottom - bbox.top);
+    const double fx0 = bbox.left + prog / 100.0 * bw;
+    const double fx1 = bbox.right - prog / 100.0 * bw;
+    const double fy0 = bbox.top + prog / 100.0 * bh;
+    const double fy1 = bbox.bottom - prog / 100.0 * bh;
+    const int secR = secondary & 0xff;
+    const int secG = (secondary >> 8) & 0xff;
+    const int secB = (secondary >> 16) & 0xff;
+    const double half = feather / 2.0;
+    for(int y = top; y < bottom; y++)
+    {
+        for(int x = left; x < right; x++)
+        {
+            double d;
+            if(dir == 1) d = x - fx1;
+            else if(dir == 2) d = fy0 - y;
+            else if(dir == 3) d = y - fy1;
+            else d = fx0 - x;
+            double cov;
+            if(feather <= 0) cov = d >= 0 ? 1.0 : 0.0;
+            else
+            {
+                cov = (d + half) / feather;
+                if(cov < 0) cov = 0;
+                if(cov > 1) cov = 1;
+            }
+            unsigned int& px = canvas[(size_t)y * w + x];
+            if(mode == 1)
+            {
+                /* reveal: scale opacity and premultiplied rgb together. NOTE
+                 * cov == 0 must actively hide the pixel (keep = 0), skipping
+                 * it would leave the unfilled side visible. */
+                const int keep = (int)(cov * 255.0 + 0.5);
+                if(keep >= 255) continue;
+                const unsigned int opacity = 0xff - (px >> 24);
+                const unsigned int so = opacity * keep / 255;
+                const unsigned int sb = (px & 0xff) * keep / 255;
+                const unsigned int sg = ((px >> 8) & 0xff) * keep / 255;
+                const unsigned int sr = ((px >> 16) & 0xff) * keep / 255;
+                px = ((0xff - so) << 24) | (sr << 16) | (sg << 8) | sb;
+            }
+            else
+            {
+                /* colour sweep: lerp premultiplied rgb towards the premultiplied
+                 * secondary colour so semi-transparent edge pixels stay correct. */
+                if(cov <= 0) continue;
+                const unsigned int opacity = 0xff - (px >> 24);
+                if(!opacity) continue;
+                const int tR = (int)(secR * opacity / 255);
+                const int tG = (int)(secG * opacity / 255);
+                const int tB = (int)(secB * opacity / 255);
+                const int cov256 = (int)(cov * 256.0 + 0.5);
+                const int b0 = (int)(px & 0xff);
+                const int g0 = (int)((px >> 8) & 0xff);
+                const int r0 = (int)((px >> 16) & 0xff);
+                const int bn = b0 + ((tB - b0) * cov256 >> 8);
+                const int gn = g0 + ((tG - g0) * cov256 >> 8);
+                const int rn = r0 + ((tR - r0) * cov256 >> 8);
+                px = (px & 0xff000000u) | ((unsigned int)rn << 16) | ((unsigned int)gn << 8) | (unsigned int)bn;
+            }
+        }
+    }
+}
+
 static void CompositeDissolveCanvas(const std::vector<unsigned int>& scratch, SubPicDesc& spd,
                                     const CRect& bbox, double amount, unsigned int seed, int bsize)
 {
@@ -3462,6 +3544,12 @@ CSubtitle::CSubtitle()
     m_dissolveAmount = 0;
     m_dissolveSeed = 0;
     m_dissolveSize = 4;
+    m_fillProg = 0;
+    m_fillDir = 0;
+    m_fillMode = 0;
+    m_fillSpeed = 0;
+    m_fillFeather = 0;
+    m_fillColor = 0;
     m_assembleAmount = 0;
     m_assembleSeed = 0;
     m_assembleSize = 16;
@@ -4674,6 +4762,11 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             params.Add(cmd.Mid(3)), cmd = cmd.Left(3);
         else if(!cmd.Find(L"hue"))
             ;
+        else if(!cmd.Find(L"fill") && cmd.GetLength() > 4
+                && ((cmd[4] >= '0' && cmd[4] <= '9') || cmd[4] == '-' || cmd[4] == '+' || cmd[4] == '.'))
+            params.Add(cmd.Mid(4)), cmd = cmd.Left(4);
+        else if(!cmd.Find(L"fill"))
+            ;
         else if(!cmd.Find(L"posterize") && cmd.GetLength() > 9
                 && ((cmd[9] >= '0' && cmd[9] <= '9') || cmd[9] == '-' || cmd[9] == '+' || cmd[9] == '.'))
             params.Add(cmd.Mid(9)), cmd = cmd.Left(9);
@@ -4994,7 +5087,8 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         else if(cmd == L"hue")
         {
 #ifdef _VSMOD // patch m030. hue rotation
-            const double deg = !p.IsEmpty() ? vsfm::WcsToD(p, NULL) : 0;
+            const double degT = !p.IsEmpty() ? vsfm::WcsToD(p, NULL) : 0;
+            const double deg = CalcAnimation(degT, style.mod_grad.hueDeg, fAnimate);
             const double rad = deg * 3.14159265358979323846 / 180.0;
             const double a = vsfm::DetCos(rad), b = vsfm::DetSin(rad);
             const double m0 = 0.213 + a * 0.787 - b * 0.213;
@@ -5010,12 +5104,14 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             for(int mi = 0; mi < 9; mi++)
                 style.mod_grad.hueM[mi] = (int)(mm[mi] * 4096.0 + (mm[mi] >= 0 ? 0.5 : -0.5));
             style.mod_grad.hueActive = deg != 0 ? 1 : 0;
+            style.mod_grad.hueDeg = deg;
 #endif
         }
         else if(cmd == L"posterize")
         {
 #ifdef _VSMOD // patch m030. posterize
             int lv = !p.IsEmpty() ? vsfm::WcsToL(p, NULL, 10) : 0;
+            lv = (int)(CalcAnimation((double)lv, (double)style.mod_grad.posterize, fAnimate) + 0.5);
             if(lv < 0) lv = 0;
             if(lv > 255) lv = 255;
             style.mod_grad.posterize = lv;
@@ -5035,6 +5131,8 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 else
                     scan = 0;
             }
+            mask = (int)(CalcAnimation((double)mask, (double)style.mod_grad.crtMask, fAnimate) + 0.5);
+            scan = (int)(CalcAnimation((double)scan, (double)style.mod_grad.crtScan, fAnimate) + 0.5);
             if(mask < 0) mask = 0; if(mask > 100) mask = 100;
             if(scan < 0) scan = 0; if(scan > 100) scan = 100;
             style.mod_grad.crtMask = mask;
@@ -5049,6 +5147,7 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             int amount = 30;
             if(!p.IsEmpty())
                 amount = vsfm::WcsToL(p, NULL, 10);
+            amount = (int)(CalcAnimation((double)amount, (double)style.mod_grad.grainAmount, fAnimate) + 0.5);
             if(amount < 0) amount = 0;
             if(amount > 100) amount = 100;
             style.mod_grad.grainAmount = amount;
@@ -5067,6 +5166,7 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 if(params.GetCount() > 1 && CStringW(params[1]).Trim().GetLength() > 0)
                     seed = vsfm::WcsToL(params[1], NULL, 10);
             }
+            amount = (int)(CalcAnimation((double)amount, (double)style.mod_grad.erodeAmount, fAnimate) + 0.5);
             if(amount < 0) amount = 0;
             if(amount > 100) amount = 100;
             style.mod_grad.erodeAmount = amount;
@@ -6000,6 +6100,48 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 sub->m_particlesSizeend = style.mod_particlesSizeend;
                 sub->m_particlesFade = style.mod_particlesFade;
                 sub->m_particlesSeed = style.mod_particlesSeed;
+            }
+#endif
+        }
+        else if(cmd == L"fill")
+        {
+#ifdef _VSMOD // patch m046. directional fill
+            /* \fill([prog[,dir[,mode[,speed[,feather]]]]]): directional fill.
+             * prog percent filled; dir 0 L->R / 1 R->L / 2 T->B / 3 B->T;
+             * mode 0 colour sweep toward the secondary colour, mode 1 reveal;
+             * speed percent per second auto-advance (0 = static, use \t on
+             * prog instead); feather soft edge in output pixels. Bare \fill
+             * is prog 0 + speed 25 sweep (auto karaoke-like fill). \fill(0)
+             * disables (sweep mode, nothing filled). */
+            if(params.GetCount() == 0)
+            {
+                style.mod_fillProg = 0;
+                style.mod_fillDir = 0;
+                style.mod_fillMode = 0;
+                style.mod_fillSpeed = 25;
+                style.mod_fillFeather = 0;
+            }
+            else
+            {
+                const double prog = vsfm::WcsToD(params[0], NULL);
+                const double dir = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 0.0;
+                const double mode = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 0.0;
+                const double speed = params.GetCount() > 3 ? vsfm::WcsToD(params[3], NULL) : 0.0;
+                const double feather = params.GetCount() > 4 ? vsfm::WcsToD(params[4], NULL) : 0.0;
+                style.mod_fillProg = CalcAnimation(prog, style.mod_fillProg, fAnimate);
+                style.mod_fillDir = dir < 0 ? 0 : dir > 3 ? 3 : dir;
+                style.mod_fillMode = mode != 0 ? 1 : 0;
+                style.mod_fillSpeed = CalcAnimation(speed, style.mod_fillSpeed, fAnimate);
+                style.mod_fillFeather = CalcAnimation(feather, style.mod_fillFeather, fAnimate);
+            }
+            if(sub)
+            {
+                sub->m_fillProg = style.mod_fillProg;
+                sub->m_fillDir = style.mod_fillDir;
+                sub->m_fillMode = style.mod_fillMode;
+                sub->m_fillSpeed = style.mod_fillSpeed;
+                sub->m_fillFeather = style.mod_fillFeather;
+                sub->m_fillColor = style.colors[1];
             }
 #endif
         }
@@ -7349,7 +7491,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0)
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0))
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -8189,10 +8331,22 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0)) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
+            if(s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0)
+            {
+                /* patch m046. fill modulates the captured event in place. */
+                double eff = s->m_fillProg;
+                if(s->m_fillSpeed != 0)
+                    eff += s->m_fillSpeed * ((double)m_time / 1000.0);
+                if(eff < 0) eff = 0;
+                if(eff > 100) eff = 100;
+                ModulateFillCanvas(evtPixels, spd.w, spd.h, localBBox, eff,
+                                   (int)(s->m_fillDir + 0.5), (int)(s->m_fillMode + 0.5),
+                                   s->m_fillFeather, s->m_fillColor);
+            }
             double powers[33];
             powers[0] = 1.0;
             for(int k = 1; k <= s->m_echoCount && k <= 32; k++)

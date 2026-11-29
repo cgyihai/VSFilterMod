@@ -717,6 +717,23 @@ A: 全部效果针对逐帧实时渲染优化（噪声缓存、零位移捷径�
 > **项目地址**：[cgyihai/VSFilterMod](https://github.com/cgyihai/VSFilterMod) · [cgyihai/VSFilterMod-Windows](https://github.com/cgyihai/VSFilterMod-Windows)
 
 
+### 🆕 `\fill([prog[,dir[,mode[,speed[,feather]]]]])` — 方向填充
+
+文字沿方向逐渐填充。prog 填充百分比（0-100）；dir 方向：0 左→右/1 右→左/2 上→下/3 下→上；
+mode 0 扫色填充（已填部分变为副色 `\2c`，卡拉OK式）/1 显现填充（未填部分隐藏）；
+speed 自动推进速度（%/秒，0=静态用 `\t` 控制）；feather 柔边宽度（像素）。
+裸 `\fill` = 扫色模式自动填充（speed 25）。`\fill(0)` 关闭。
+
+```ass
+{\fill()}                    ← 卡拉OK式自动扫色
+{\fill(50,0,1)}              ← 左半显现右半隐藏
+{\fill(0,2,1,40)}            ← 从上往下自动显现（40%/秒）
+{\fill(0,0,1)\t(0,1000,\fill(100,0,1))}   ← \t 控制1秒内显现
+{\fill(60,1,0,0,8)}          ← 右往左扫色+8px柔边
+```
+
+填充作用于整个事件（实心+描边+投影一并填充）。`\t` 插值逐帧平滑。
+
 ### 🆕 `\flip([dur[,stagger[,dir]]])` — 逐字翻正
 
 字符逐个从侧缘翻转到正面（MV 标题常见入场）。dur 单字翻转时长（厘秒，默认 30），stagger 字间延迟（厘秒，默认 15），dir 入场方向：0 左/1 右（纵轴）/2 上/3 下（横轴）。`\flip(0)` 关闭。

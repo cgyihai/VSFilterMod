@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | **한국어**
 
+## 1.36.0
+
+### 새 이펙트 태그
+
+- \fill([prog[,dir[,mode[,speed[,feather]]]]]) -- 방향 채우기. dir 0 좌→우
+  / 1 우→좌 / 2 상→하 / 3 하→상. mode 0 색상 스윕 / 1 reveal.
+  speed 자동 진행 (%/초), feather 소프트 에지.
+- \hue / \posterize / \grain / \erode / \crt 이 \t 에서 보간됨.
+
 ## 1.35.0
 
 ### 새 이펙트 태그

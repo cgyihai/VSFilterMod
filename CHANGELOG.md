@@ -2,6 +2,22 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.36.0
+
+### New effect tags
+
+- \fill([prog[,dir[,mode[,speed[,feather]]]]]) -- directional fill:
+  prog percent filled, dir 0 L-to-R / 1 R-to-L / 2 T-to-B / 3 B-to-T,
+  mode 0 colour sweep toward the secondary colour (karaoke-style) or
+  1 reveal, speed auto-advance in percent/second (0 = static, drive
+  prog with \t), feather soft edge. Covers body+border+shadow.
+
+### Animation correctness
+
+- \hue, \posterize, \grain, \erode, \crt now interpolate
+  under \t instead of snapping: every effect parameter that carries a
+  dynamic transform is evaluated per frame (CalcAnimation coverage).
+
 ## 1.35.0
 
 ### New effect tags

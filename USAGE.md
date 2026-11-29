@@ -604,6 +604,26 @@ A: All effects are optimised for real-time per-frame rendering (noise caching, z
 > **Projects**: [cgyihai/VSFilterMod](https://github.com/cgyihai/VSFilterMod) · [cgyihai/VSFilterMod-Windows](https://github.com/cgyihai/VSFilterMod-Windows)
 
 
+### 🆕 `\fill([prog[,dir[,mode[,speed[,feather]]]]])` — directional fill
+
+Text fills progressively along a direction. `prog` percent filled (0-100);
+`dir` 0 left-to-right / 1 right-to-left / 2 top-to-bottom / 3 bottom-to-top;
+`mode` 0 colour sweep (filled part takes the secondary colour `\2c`, karaoke-style)
+or 1 reveal (unfilled part hidden); `speed` auto-advance in percent/second
+(0 = static, drive prog with `\t` instead); `feather` soft edge in pixels.
+Bare `\fill` = sweep mode auto-fill (speed 25). `\fill(0)` disables.
+
+```ass
+{\fill()}                    <- karaoke-style auto sweep
+{\fill(50,0,1)}              <- left half revealed
+{\fill(0,2,1,40)}            <- auto reveal top-down at 40%/s
+{\fill(0,0,1)\t(0,1000,\fill(100,0,1))}   <- \t-driven 1s reveal
+{\fill(60,1,0,0,8)}          <- right-to-left sweep, 8px soft edge
+```
+
+The fill covers the whole event (body + border + shadow together).
+`\t` interpolation is smooth per frame.
+
 ### 🆕 `\flip([dur[,stagger[,dir]]])` — per-character rotate-in
 
 Characters flip in from edge-on to front one at a time (classic MV title entrance). dur per-character rotation time in centiseconds (default 30), stagger inter-character delay (cs, default 15), dir entry edge: 0 left / 1 right (vertical axis), 2 up / 3 down (horizontal axis). `\flip(0)` disables.
