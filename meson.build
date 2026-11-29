@@ -473,6 +473,12 @@ if get_option('tests')
                          meson.current_build_dir() / 'typewriter-test'],
                  depends : [vsfmrender],
                  timeout : 120)
+            test('flipcfade', py,
+                 args : [files('tests/flipcfade.py'),
+                         vsfmrender.full_path(),
+                         meson.current_build_dir() / 'flipcfade-test'],
+                 depends : [vsfmrender],
+                 timeout : 120)
             test('crt', py,
                  args : [files('tests/crt.py'),
                          vsfmrender.full_path(),

@@ -1682,6 +1682,9 @@ CWord::CWord(const STSStyle& style, CStringW str, int ktype, int kstart, int ken
     : m_style(style), m_str(str)
     , m_width(0), m_ascent(0), m_descent(0)
     , m_ktype(ktype), m_kstart(kstart), m_kend(kend), m_kkReveal(-1)
+    , m_flipStart(-1), m_flipDurCS(0), m_flipDir(0)
+    , m_cfadeStart(-1), m_cfadeDurCS(0), m_cfadeMode(0)
+    , m_flipApplied(false), m_cfadeApplied(false)
     , m_scalex(scalex), m_scaley(scaley)
     , m_fDrawn(false), m_p(INT_MAX, INT_MAX)
     , m_fLineBreak(false), m_fWhiteSpaceChar(false)
@@ -1725,6 +1728,9 @@ bool CWord::Append(CWord* w)
     /* Typewriter characters carry individual reveal times and must never be
      * compacted back into a run either. */
     if(m_kkReveal >= 0 || w->m_kkReveal >= 0) return(false);
+#endif
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+    if(m_flipStart >= 0 || w->m_flipStart >= 0 || m_cfadeStart >= 0 || w->m_cfadeStart >= 0) return(false);
 #endif
 
     m_fWhiteSpaceChar = m_fWhiteSpaceChar && w->m_fWhiteSpaceChar;
@@ -2590,6 +2596,49 @@ static inline void ApplyCylToWord(CWord* w, int x0, int lineWidth, int penx,
     org.x = (int)floor(mx + dx + 0.5);
 }
 
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+/* \flip([dur[,stagger[,dir]]]): each character rotates in from edge-on to
+ * flat, staggered in writing order. dur/stagger are centiseconds; dir picks
+ * the edge the face initially points away to: 0 left, 1 right (vertical
+ * axis), 2 up, 3 down (horizontal axis). Angle mutation follows the cyl
+ * once-per-frame guard discipline; words rebuild every frame. */
+static inline void ApplyFlipToWord(CWord* w, int timeMs)
+{
+    if(w->m_flipStart < 0 || w->m_flipDurCS <= 0) return;
+    const double el = (double)timeMs - (double)w->m_flipStart;
+    double prog = el / (w->m_flipDurCS * 10.0);
+    if(prog < 0) prog = 0;
+    if(prog > 1) prog = 1;
+    const double angle = 89.9 * (1.0 - prog);
+    if(angle < 0.01 || w->m_flipApplied) return;
+    const double a = (w->m_flipDir == 1 || w->m_flipDir == 3) ? -angle : angle;
+    if(w->m_flipDir <= 1) w->m_style.fontAngleY += a;
+    else                  w->m_style.fontAngleX += a;
+    w->m_flipApplied = true;
+}
+
+/* \cfade([dur[,stagger[,mode[,dir]]]]): per-character alpha ramp. mode 0
+ * fades each character in, mode 1 fades out; dir 0 sweeps left-to-right,
+ * 1 right-to-left (reversal applied at parse time). Alpha mutation scales
+ * every layer once per frame. */
+static inline void ApplyCfadeToWord(CWord* w, int timeMs)
+{
+    if(w->m_cfadeStart < 0 || w->m_cfadeDurCS <= 0) return;
+    const double el = (double)timeMs - (double)w->m_cfadeStart;
+    double prog = el / (w->m_cfadeDurCS * 10.0);
+    if(prog < 0) prog = 0;
+    if(prog > 1) prog = 1;
+    if(w->m_cfadeMode == 1) prog = 1.0 - prog;
+    if(w->m_cfadeApplied) return;
+    w->m_cfadeApplied = true;
+    for(int ai = 0; ai < 4; ai++)
+    {
+        const int op = 0xff - w->m_style.alpha[ai];
+        w->m_style.alpha[ai] = (BYTE)(0xff - (int)(prog * op + 0.5));
+    }
+}
+#endif
+
 #endif
 #ifdef _VSMOD // patch m035. path text
 /* \path(drawing): lay the line baseline along an arbitrary ASS vector
@@ -2851,6 +2900,13 @@ CRect CLine::PaintShadow(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPo
 #ifdef _VSMOD // patch m029. typewriter text
         if(time < w->m_kkReveal) continue; // m_kkReveal is -1 unless \kk controls this word
 #endif
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+        /* alpha/angle mutations must precede the per-word colour computation
+         * at the top of the loop: paint consumes sw[] colours baked before
+         * the transform section, so applying later is a no-op. */
+        ApplyFlipToWord(w, time);
+        ApplyCfadeToWord(w, time);
+#endif
 
         if(w->m_style.shadowDepthX != 0 || w->m_style.shadowDepthY != 0 || w->m_style.mod_extrudeDepth != 0)
         {
@@ -2903,6 +2959,10 @@ CRect CLine::PaintShadow(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPo
             }
 #ifdef _VSMOD // patch m036. cylinder text
             ApplyCylToWord(w, arcX0, m_width, p.x, rt, x, y, worg);
+#endif
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+            ApplyFlipToWord(w, time);
+            ApplyCfadeToWord(w, time);
 #endif
 #ifdef _VSMOD // patch m021. corner pin
             if(w->m_style.mod_pinEnabled)
@@ -3040,6 +3100,13 @@ CRect CLine::PaintOutline(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CP
 #ifdef _VSMOD // patch m029. typewriter text
         if(time < w->m_kkReveal) continue; // m_kkReveal is -1 unless \kk controls this word
 #endif
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+        /* alpha/angle mutations must precede the per-word colour computation
+         * at the top of the loop: paint consumes sw[] colours baked before
+         * the transform section, so applying later is a no-op. */
+        ApplyFlipToWord(w, time);
+        ApplyCfadeToWord(w, time);
+#endif
 
         const bool glowPass = filter.radius >= 0 && !filter.inner;
         if(filter.radius >= 0 && !WordMatchesFilter(w->m_style, filter))
@@ -3107,6 +3174,10 @@ CRect CLine::PaintOutline(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CP
             }
 #ifdef _VSMOD // patch m036. cylinder text
             ApplyCylToWord(w, arcX0, m_width, p.x, rt, x, y, worg);
+#endif
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+            ApplyFlipToWord(w, time);
+            ApplyCfadeToWord(w, time);
 #endif
 #ifdef _VSMOD // patch m021. corner pin
             if(w->m_style.mod_pinEnabled)
@@ -3182,6 +3253,13 @@ CRect CLine::PaintBody(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPoin
         if(w->m_fLineBreak) return(bbox); // should not happen since this class is just a line of text without any breaks
 #ifdef _VSMOD // patch m029. typewriter text
         if(time < w->m_kkReveal) continue; // m_kkReveal is -1 unless \kk controls this word
+#endif
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+        /* alpha/angle mutations must precede the per-word colour computation
+         * at the top of the loop: paint consumes sw[] colours baked before
+         * the transform section, so applying later is a no-op. */
+        ApplyFlipToWord(w, time);
+        ApplyCfadeToWord(w, time);
 #endif
 
         const bool glowPass = filter.radius >= 0 && !filter.inner;
@@ -3301,6 +3379,10 @@ CRect CLine::PaintBody(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPoin
         }
 #ifdef _VSMOD // patch m036. cylinder text
             ApplyCylToWord(w, arcX0, m_width, p.x, rt, x, y, worg);
+#endif
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+            ApplyFlipToWord(w, time);
+            ApplyCfadeToWord(w, time);
 #endif
 #ifdef _VSMOD // patch m021. corner pin
             if(w->m_style.mod_pinEnabled)
@@ -3970,6 +4052,10 @@ void CRenderedTextSubtitle::ParseString(CSubtitle* sub, CStringW str, STSStyle& 
     str.Replace(L"\\n", (sub->m_wrapStyle < 2 || sub->m_wrapStyle == 3) ? L" " : L"\n");
     str.Replace(L"\\h", L"\x00A0");
 
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+    std::vector<CWord*> cfadeWords; /* in-order controlled words for RTL reversal */
+#endif
+
     for(size_t i = 0, j = 0, len = str.GetLength(); j <= len; j++)
     {
         WCHAR c = str[j];
@@ -3983,7 +4069,7 @@ void CRenderedTextSubtitle::ParseString(CSubtitle* sub, CStringW str, STSStyle& 
             /* Arc layout rotates each glyph independently, which only makes
              * sense for single-character words: split the run. Kerning and
              * ligatures are lost (documented); CJK text is unaffected. */
-            if(style.mod_arcRadius != 0 || style.mod_waveAmp != 0 || m_kkCount > 0 || style.mod_pathEnabled || style.mod_cylRadius != 0)
+            if(style.mod_arcRadius != 0 || style.mod_waveAmp != 0 || m_kkCount > 0 || style.mod_pathEnabled || style.mod_cylRadius != 0 || m_flipOn || m_cfadeOn)
             {
                 for(int k = i; k < j; k++)
                 {
@@ -4008,6 +4094,23 @@ void CRenderedTextSubtitle::ParseString(CSubtitle* sub, CStringW str, STSStyle& 
                             for(int dj = 0; dj < effPos; dj++) reveal += m_kkDelays[dj] * 10;
                             w->m_kkReveal = reveal;
                             m_kkIndex++;
+                        }
+#endif
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+                        if(m_flipOn)
+                        {
+                            w->m_flipStart = m_flipIndex * m_flipStagger * 10;
+                            w->m_flipDurCS = m_flipDur;
+                            w->m_flipDir = m_flipDir;
+                            m_flipIndex++;
+                        }
+                        if(m_cfadeOn)
+                        {
+                            w->m_cfadeStart = m_cfadeIndex * m_cfadeStagger * 10;
+                            w->m_cfadeDurCS = m_cfadeDur;
+                            w->m_cfadeMode = m_cfadeMode;
+                            m_cfadeIndex++;
+                            cfadeWords.push_back(w);
                         }
 #endif
                         sub->m_words.AddTail(w);
@@ -4047,6 +4150,23 @@ void CRenderedTextSubtitle::ParseString(CSubtitle* sub, CStringW str, STSStyle& 
                     m_kkIndex++;
                 }
 #endif
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+                if(m_flipOn)
+                {
+                    w->m_flipStart = m_flipIndex * m_flipStagger * 10;
+                    w->m_flipDurCS = m_flipDur;
+                    w->m_flipDir = m_flipDir;
+                    m_flipIndex++;
+                }
+                if(m_cfadeOn)
+                {
+                    w->m_cfadeStart = m_cfadeIndex * m_cfadeStagger * 10;
+                    w->m_cfadeDurCS = m_cfadeDur;
+                    w->m_cfadeMode = m_cfadeMode;
+                    m_cfadeIndex++;
+                    cfadeWords.push_back(w);
+                }
+#endif
                 sub->m_words.AddTail(w);
                 m_kstart = m_kend;
             }
@@ -4054,6 +4174,15 @@ void CRenderedTextSubtitle::ParseString(CSubtitle* sub, CStringW str, STSStyle& 
 
         i = j + 1;
     }
+
+#ifdef _VSMOD // patch m044. per-char flip/fade animation
+    if(m_cfadeDir == 1 && cfadeWords.size() > 1)
+    {
+        const int n = (int)cfadeWords.size();
+        for(int wi = 0; wi < n; wi++)
+            cfadeWords[wi]->m_cfadeStart = (n - 1 - wi) * m_cfadeStagger * 10;
+    }
+#endif
 
     return;
 }
@@ -4309,6 +4438,20 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             ;
         else if(!cmd.Find(L"cyl"))
             ;
+#ifdef _VSMOD // patch m044. cfade: must precede the bare c colour prefix branch
+        else if(!cmd.Find(L"cfade"))
+        {
+            if(cmd.GetLength() > 5)
+            {
+                const WCHAR suffixStart = cmd[5];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '-' || suffixStart == '+' || suffixStart == '.')
+                {
+                    params.Add(cmd.Mid(5));
+                    cmd = cmd.Left(5);
+                }
+            }
+        }
+#endif
         else if(!cmd.Find(L"c"))
             params.Add(cmd.Mid(1).Trim(L"&H")), cmd = cmd.Left(1);
 #ifdef _VSMOD // patch m008. distort
@@ -6191,6 +6334,61 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
         }
 #endif
+        else if(cmd == L"flip")
+        {
+#ifdef _VSMOD // patch m044. per-char flip animation
+            /* \flip([dur[,stagger[,dir]]]): characters rotate in one at a time.
+             * dur/stagger centiseconds; dir 0 left, 1 right, 2 up, 3 down.
+             * \flip(0) or a bare reset disables. */
+            if(params.GetCount() == 0)
+            {
+                m_flipOn = 1;
+                m_flipDur = 30; m_flipStagger = 15; m_flipDir = 0;
+                sub->m_fAnimated = true;
+            }
+            else
+            {
+                const int dur = (int)vsfm::WcsToD(params[0], NULL);
+                m_flipDur = dur;
+                if(params.GetCount() > 1) m_flipStagger = (int)vsfm::WcsToD(params[1], NULL);
+                if(params.GetCount() > 2) m_flipDir = (int)vsfm::WcsToD(params[2], NULL);
+                if(m_flipStagger < 0) m_flipStagger = 0;
+                if(m_flipDir < 0) m_flipDir = 0;
+                if(m_flipDir > 3) m_flipDir = 3;
+                m_flipOn = dur > 0 ? 1 : 0;
+            }
+            if(m_flipOn)
+                sub->m_fAnimated = true; /* per-frame reparse: angle mutation guards require fresh words */
+#endif
+        }
+        else if(cmd == L"cfade")
+        {
+#ifdef _VSMOD // patch m044. per-char fade animation
+            /* \cfade([dur[,stagger[,mode[,dir]]]]): characters fade in (mode 0)
+             * or out (mode 1) one at a time, sweeping left-to-right (dir 0)
+             * or right-to-left (dir 1). dur/stagger centiseconds. */
+            if(params.GetCount() == 0)
+            {
+                m_cfadeOn = 1;
+                m_cfadeDur = 25; m_cfadeStagger = 12; m_cfadeMode = 0; m_cfadeDir = 0;
+                sub->m_fAnimated = true;
+            }
+            else
+            {
+                const int dur = (int)vsfm::WcsToD(params[0], NULL);
+                m_cfadeDur = dur;
+                if(params.GetCount() > 1) m_cfadeStagger = (int)vsfm::WcsToD(params[1], NULL);
+                if(params.GetCount() > 2) m_cfadeMode = (int)vsfm::WcsToD(params[2], NULL);
+                if(params.GetCount() > 3) m_cfadeDir = (int)vsfm::WcsToD(params[3], NULL);
+                if(m_cfadeStagger < 0) m_cfadeStagger = 0;
+                m_cfadeMode = m_cfadeMode ? 1 : 0;
+                m_cfadeDir = m_cfadeDir ? 1 : 0;
+                m_cfadeOn = dur > 0 ? 1 : 0;
+            }
+            if(m_cfadeOn)
+                sub->m_fAnimated = true;
+#endif
+        }
         else if(cmd == L"kk")
         {
 #ifdef _VSMOD // patch m029. typewriter text
@@ -6850,6 +7048,10 @@ CSubtitle* CRenderedTextSubtitle::GetSubtitle(int entry)
     m_animAccel = 1;
     m_ktype = m_kstart = m_kend = 0;
     m_kkCount = m_kkIndex = 0;
+    m_flipOn = m_flipIndex = 0;
+    m_flipDur = 30; m_flipStagger = 15; m_flipDir = 0;
+    m_cfadeOn = m_cfadeIndex = 0;
+    m_cfadeDur = 25; m_cfadeStagger = 12; m_cfadeMode = 0; m_cfadeDir = 0;
     m_nPolygon = 0;
     m_polygonBaselineOffset = 0;
 #ifdef _VSMOD // patch m004. gradient colors

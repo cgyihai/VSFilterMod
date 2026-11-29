@@ -717,3 +717,22 @@ A: 全部效果针对逐帧实时渲染优化（噪声缓存、零位移捷径�
 > **项目地址**：[cgyihai/VSFilterMod](https://github.com/cgyihai/VSFilterMod) · [cgyihai/VSFilterMod-Windows](https://github.com/cgyihai/VSFilterMod-Windows)
 
 
+### 🆕 `\flip([dur[,stagger[,dir]]])` — 逐字翻正
+
+字符逐个从侧缘翻转到正面（MV 标题常见入场）。dur 单字翻转时长（厘秒，默认 30），stagger 字间延迟（厘秒，默认 15），dir 入场方向：0 左/1 右（纵轴）/2 上/3 下（横轴）。`\flip(0)` 关闭。
+
+```ass
+{\flip()}             ← 默认逐字左翻入
+{\flip(50,20,1)}      ← 慢速从右侧翻入
+{\flip(30,10,2)}      ← 从上往下翻入
+```
+
+### 🆕 `\cfade([dur[,stagger[,mode[,dir]]]])` — 逐字淡入淡出
+
+字符逐个透明度渐变出现或消散。mode 0 淡入（默认）/1 淡出，dir 0 从左到右/1 从右到左扫描。dur/stagger 厘秒。`\cfade(0)` 关闭。
+
+```ass
+{\cfade()}              ← 逐字淡入
+{\cfade(30,15,0,1)}     ← 从右到左逐字淡入
+{\cfade(25,12,1)}       ← 逐字淡出消散
+```

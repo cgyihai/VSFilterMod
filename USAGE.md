@@ -603,3 +603,23 @@ A: All effects are optimised for real-time per-frame rendering (noise caching, z
 > **Version**: this guide covers v1.33.0 (cross-platform) / v2.34.0.0 (Windows). Both editions are feature-identical and bit-exact synchronised.
 > **Projects**: [cgyihai/VSFilterMod](https://github.com/cgyihai/VSFilterMod) · [cgyihai/VSFilterMod-Windows](https://github.com/cgyihai/VSFilterMod-Windows)
 
+
+### 🆕 `\flip([dur[,stagger[,dir]]])` — per-character rotate-in
+
+Characters flip in from edge-on to front one at a time (classic MV title entrance). dur per-character rotation time in centiseconds (default 30), stagger inter-character delay (cs, default 15), dir entry edge: 0 left / 1 right (vertical axis), 2 up / 3 down (horizontal axis). `\flip(0)` disables.
+
+```ass
+{\flip()}             <- default rotate-in from the left
+{\flip(50,20,1)}      <- slow, from the right
+{\flip(30,10,2)}      <- flip down from the top
+```
+
+### 🆕 `\cfade([dur[,stagger[,mode[,dir]]]])` — per-character fade
+
+Characters fade in (mode 0, default) or out (mode 1) one at a time, sweeping left-to-right (dir 0) or right-to-left (dir 1). dur/stagger in centiseconds. `\cfade(0)` disables.
+
+```ass
+{\cfade()}              <- fade in one at a time
+{\cfade(30,15,0,1)}     <- fade in sweeping right-to-left
+{\cfade(25,12,1)}       <- fade out one at a time
+```

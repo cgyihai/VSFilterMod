@@ -81,6 +81,14 @@ public:
     /* Event-relative time in milliseconds at which this word pops in under
      * \kk typewriter control; -1 keeps the word always visible. */
     int m_kkReveal;
+    /* \flip/\cfade per-character animation: start time in event-relative ms
+     * (-1 = inactive), duration in centiseconds and per-effect mode bits.
+     * flipDir: 0/1 rotate about the vertical axis (face initially left/right),
+     * 2/3 about the horizontal axis (face initially up/down).
+     * cfadeMode: 0 fade in, 1 fade out. */
+    int m_flipStart, m_flipDurCS, m_flipDir;
+    int m_cfadeStart, m_cfadeDurCS, m_cfadeMode;
+    bool m_flipApplied, m_cfadeApplied;
 
     int m_width, m_ascent, m_descent;
 
@@ -322,6 +330,8 @@ class CRenderedTextSubtitle : public CSimpleTextSubtitle
      * character index across the event and the per-position centisecond
      * delays. \kk0 or no tag means inactive. */
     int m_kkCount, m_kkIndex;
+    int m_flipOn, m_flipDur, m_flipStagger, m_flipDir, m_flipIndex;
+    int m_cfadeOn, m_cfadeDur, m_cfadeStagger, m_cfadeMode, m_cfadeDir, m_cfadeIndex;
     int m_kkDelays[64];
     int m_nPolygon;
     int m_polygonBaselineOffset;
