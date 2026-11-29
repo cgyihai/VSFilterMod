@@ -345,6 +345,18 @@ like a convex lens (bulge), negative pinches towards the centre, 0 disables
 through unchanged and the amount is `\t`-animatable — animate it for
 liquid zoom-in/out transitions.
 
+### `\flip([dur[,stagger[,dir]]])` — per-character rotate-in
+
+Characters flip in from edge-on to front one at a time (the classic MV title
+entrance). `dur` per-character rotation time in centiseconds (default 30),
+`stagger` inter-character delay (cs, default 15), `dir` entry edge:
+0 left / 1 right (vertical axis), 2 up / 3 down (horizontal axis).
+
+### `\cfade([dur[,stagger[,mode[,dir]]]])` — per-character fade
+
+Characters fade in (mode 0, default) or out (mode 1) one at a time, sweeping
+left-to-right (dir 0) or right-to-left (dir 1). `dur`/`stagger` in centiseconds.
+
 ### `\particles(amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]])` — particle system
 
 Text scatters or gathers as square/circle/star/triangle particles (shape 0-3).

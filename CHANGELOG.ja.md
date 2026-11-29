@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | **日本語** | [한국어](CHANGELOG.ko.md)
 
+## 1.35.0
+
+### 新規エフェクトタグ
+
+- \flip([dur[,stagger[,dir]]]) -- 文字ごとの回転イン。dur/stagger はセンチ秒、
+  dir は入場方向: 0 左 / 1 右 / 2 上 / 3 下。
+- \cfade([dur[,stagger[,mode[,dir]]]]) -- 文字ごとのフェード。mode 0 イン / 1 アウト、
+  dir 0 左から右 / 1 右から左。
+
 ## 1.34.0
 
 ### 新エフェクトタグ

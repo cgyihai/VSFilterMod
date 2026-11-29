@@ -300,6 +300,16 @@ count 上限 32。`\echo0` 关闭；`\t` 动画全部参数。事件级：
 半径输出像素（0 = bbox 较小边一半）。透镜外内容恒等不变，amount 支持
 `\t` 动画——动画它即液态缩放转场。
 
+### `\flip([dur[,stagger[,dir]]])` — 逐字翻正
+
+字符逐个从侧缘翻转到正面（MV 标题经典入场）。dur 单字翻转时长（厘秒，默认 30），
+stagger 字间延迟（厘秒，默认 15），dir 入场方向：0 左/1 右（纵轴）/2 上/3 下（横轴）。
+
+### `\cfade([dur[,stagger[,mode[,dir]]]])` — 逐字淡入淡出
+
+字符逐个透明度渐变出现（mode 0，默认）或消散（mode 1），从左到右（dir 0）
+或从右到左（dir 1）扫描。dur/stagger 单位为厘秒。
+
 ### `\particles(amount[,shape[,size[,angle[,spread[,stagger[,sizeend[,fade[,seed]]]]]]]]])` — 粒子系统
 
 文字化作方块/圆形/星形/三角粒子飞散或汇聚（shape 0-3）。amount 飞行距离像素

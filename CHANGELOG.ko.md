@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | **한국어**
 
+## 1.35.0
+
+### 새 이펙트 태그
+
+- \flip([dur[,stagger[,dir]]]) -- 글자별 회전 인. dur/stagger 센티초,
+  dir 0 왼쪽 / 1 오른쪽 / 2 위 / 3 아래.
+- \cfade([dur[,stagger[,mode[,dir]]]]) -- 글자별 페이드. mode 0 인 / 1 아웃,
+  dir 0 좌에서 우 / 1 우에서 좌.
+
 ## 1.34.0
 
 ### 새 이펙트 태그

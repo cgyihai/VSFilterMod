@@ -2,6 +2,16 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.35.0
+
+### 新增特效标签
+
+- \flip([dur[,stagger[,dir]]]) -- 逐字翻正：字符逐个从侧缘翻转到正面
+  （MV 标题经典入场）。dur 单字翻转时长（厘秒，默认 30），stagger 字间延迟
+  （厘秒，默认 15），dir 入场方向：0 左/1 右（纵轴）/2 上/3 下（横轴）。
+- \cfade([dur[,stagger[,mode[,dir]]]]) -- 逐字淡入淡出：字符逐个透明度渐变
+  出现（mode 0，默认）或消散（mode 1），从左到右（dir 0）或从右到左（dir 1）扫描。
+
 ## 1.34.0
 
 ### 新特效标签

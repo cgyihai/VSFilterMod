@@ -2,6 +2,20 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## 1.35.0
+
+### New effect tags
+
+- \flip([dur[,stagger[,dir]]]) -- per-character rotate-in: characters
+  flip in from edge-on to front one at a time (the classic MV title
+  entrance). dur is the per-character rotation time in centiseconds
+  (default 30), stagger the inter-character delay (cs, default 15),
+  dir the entry edge: 0 left / 1 right (vertical axis), 2 up / 3 down
+  (horizontal axis).
+- \cfade([dur[,stagger[,mode[,dir]]]]) -- per-character fade: characters
+  fade in (mode 0, default) or out (mode 1) one at a time, sweeping
+  left-to-right (dir 0) or right-to-left (dir 1).
+
 ## 1.34.0
 
 ### New effect tags
