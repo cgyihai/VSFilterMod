@@ -322,9 +322,6 @@ public:
     double      mod_ishadAngle;
     double      mod_ishadDist;
     double      mod_ishadSoft;
-    double      mod_glassThick;
-    double      mod_glassSpec;
-    double      mod_glassAngle;
     int         mod_pathEnabled;
     CStringW    mod_pathStr;
     double      mod_cylRadius;
@@ -363,18 +360,6 @@ public:
     double      mod_halftoneShape;
     double      mod_halftoneDensity;
     double      mod_halftoneSeed;
-    double      mod_texType;
-    double      mod_texDensity;
-    double      mod_texScale;
-    double      mod_texAngle;
-    double      mod_texSpeed;
-    double      mod_texSeed;
-    double      mod_eraseProg;
-    double      mod_eraseDir;
-    double      mod_eraseSpeed;
-    double      mod_eraseSize;
-    double      mod_eraseFeather;
-    double      mod_eraseSeed;
     double      mod_assembleAmount;
     double      mod_assembleSeed;
     double      mod_assembleSize;

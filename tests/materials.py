@@ -149,11 +149,7 @@ def main():
         ttl, tbr, ttot = quadprobe("mt-btint")
         check(ttot < ftot, "shadow-tinted bevel should darken overall (%d vs %d)" % (ttot, ftot))
 
-        render(renderer, fontdir, workdir, "mt-glass", pos + bs + "glass(60,80,135)}HHHH")
-        gtl, gbr, gtot = quadprobe("mt-glass")
-        check(gtot < ftot, "glass absorption should darken body (%d vs %d)" % (gtot, ftot))
 
-        render(renderer, fontdir, workdir, "mt-off", pos + bs + "ishad(0)" + bs + "glass(0)}HHHH")
         otl, obr, otot = quadprobe("mt-off")
         check(abs(otot - ftot) < ftot * 0.02, "disabled materials should match flat (%d vs %d)" % (otot, ftot))
     except RuntimeError as exc:

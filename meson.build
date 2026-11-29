@@ -1,5 +1,5 @@
 project('vsfiltermod', 'c', 'cpp',
-    version : '1.42.0',
+    version : '1.43.0',
     license : 'GPL-2.0-or-later',
     meson_version : '>=0.59.0',
     default_options : [
@@ -483,18 +483,6 @@ if get_option('tests')
                  args : [files('tests/fill.py'),
                          vsfmrender.full_path(),
                          meson.current_build_dir() / 'fill-test'],
-                 depends : [vsfmrender],
-                 timeout : 120)
-            test('writeerase', py,
-                 args : [files('tests/writeerase.py'),
-                         vsfmrender.full_path(),
-                         meson.current_build_dir() / 'writeerase-test'],
-                 depends : [vsfmrender],
-                 timeout : 120)
-            test('texture', py,
-                 args : [files('tests/texture.py'),
-                         vsfmrender.full_path(),
-                         meson.current_build_dir() / 'texture-test'],
                  depends : [vsfmrender],
                  timeout : 120)
             test('materials', py,

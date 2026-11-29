@@ -547,11 +547,6 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "逐字淡入/淡出；mode 0入1出，dir 0左到右1右到左"
     },
     {
-      "name": "write",
-      "signature": "\\write([dur[,stagger[,dir]]])",
-      "help": "逐字书写级联擦入；dur/stagger厘秒，dir 0左1右2上3下(垂直近似)"
-    },
-    {
       "name": "halftone",
       "signature": "\\halftone(size[,angle[,shape[,density[,seed]]]])",
       "help": "打印半色调网点；size点距px，angle角度，shape 0圆1方2菱3线，density密度%"
@@ -570,21 +565,6 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "name": "ishad",
       "signature": "\\ishad(depth[,angle[,dist[,soft]]])",
       "help": "内阴影；depth深度%，angle方向，dist距离px，soft柔和px"
-    },
-    {
-      "name": "glass",
-      "signature": "\\glass(thick[,spec[,angle]])",
-      "help": "玻璃材质；thick厚度吸光%，spec高光强度，angle光照方向"
-    },
-    {
-      "name": "tex",
-      "signature": "\\tex(type[,density[,scale[,angle[,speed[,seed]]]]])",
-      "help": "程序纹理填充：type 0岩石1树皮2印章，density强度scale尺寸angle方向speed漂移seed随机"
-    },
-    {
-      "name": "erase",
-      "signature": "\\erase([prog[,dir[,speed[,size[,feather[,seed]]]]]])",
-      "help": "噪声边橡皮擦；prog擦除%，dir方向，speed自动%/秒，size边缘粗糙"
     },
     {
       "name": "1vc",

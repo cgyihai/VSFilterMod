@@ -87,7 +87,6 @@ public:
      * 2/3 about the horizontal axis (face initially up/down).
      * cfadeMode: 0 fade in, 1 fade out. */
     int m_flipStart, m_flipDurCS, m_flipDir;
-    int m_writeStart, m_writeDurCS, m_writeDir;
     int m_cfadeStart, m_cfadeDurCS, m_cfadeMode;
     bool m_flipApplied, m_cfadeApplied;
 
@@ -260,8 +259,6 @@ public:
     double m_dissolveAmount, m_dissolveSeed, m_dissolveSize;
     double m_fillProg, m_fillDir, m_fillMode, m_fillSpeed, m_fillFeather;
     COLORREF m_fillColor;
-    double m_eraseProg, m_eraseDir, m_eraseSpeed, m_eraseSize, m_eraseFeather, m_eraseSeed;
-    double m_texType, m_texDensity, m_texScale, m_texAngle, m_texSpeed, m_texSeed;
     double m_halftoneSize, m_halftoneAngle, m_halftoneShape, m_halftoneDensity, m_halftoneSeed;
     double m_inkbleedAmount, m_inkbleedDir, m_inkbleedSize, m_inkbleedSpeed, m_inkbleedSeed;
     double m_smokeAmount, m_smokeAngle, m_smokeSpeed, m_smokeTurb, m_smokeSeed;
@@ -340,7 +337,6 @@ class CRenderedTextSubtitle : public CSimpleTextSubtitle
     int m_kkCount, m_kkIndex;
     int m_flipOn, m_flipDur, m_flipStagger, m_flipDir, m_flipIndex;
     int m_cfadeOn, m_cfadeDur, m_cfadeStagger, m_cfadeMode, m_cfadeDir, m_cfadeIndex;
-    int m_writeOn, m_writeDur, m_writeStagger, m_writeDir, m_writeIndex;
     int m_kkDelays[64];
     int m_nPolygon;
     int m_polygonBaselineOffset;

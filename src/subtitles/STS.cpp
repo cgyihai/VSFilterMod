@@ -3340,9 +3340,6 @@ void STSStyle::SetDefault()
     mod_ishadAngle = 135;
     mod_ishadDist = 3;
     mod_ishadSoft = 2;
-    mod_glassThick = 0;
-    mod_glassSpec = 50;
-    mod_glassAngle = 135;
     // patch m017. arc text
     mod_pathEnabled = 0;
     mod_pathStr.Empty();
@@ -3382,18 +3379,6 @@ void STSStyle::SetDefault()
     mod_halftoneShape = 0;
     mod_halftoneDensity = 100;
     mod_halftoneSeed = 0;
-    mod_texType = 0;
-    mod_texDensity = 0;
-    mod_texScale = 8;
-    mod_texAngle = 0;
-    mod_texSpeed = 0;
-    mod_texSeed = 0;
-    mod_eraseProg = 0;
-    mod_eraseDir = 0;
-    mod_eraseSpeed = 0;
-    mod_eraseSize = 6;
-    mod_eraseFeather = 2;
-    mod_eraseSeed = 0;
     mod_assembleAmount = 0;
     mod_assembleSeed = 0;
     mod_assembleSize = 16;
@@ -3496,9 +3481,6 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_ishadAngle == s.mod_ishadAngle
            && mod_ishadDist == s.mod_ishadDist
            && mod_ishadSoft == s.mod_ishadSoft
-           && mod_glassThick == s.mod_glassThick
-           && mod_glassSpec == s.mod_glassSpec
-           && mod_glassAngle == s.mod_glassAngle
            && mod_pathEnabled == s.mod_pathEnabled
            && mod_pathStr == s.mod_pathStr
            && mod_cylRadius == s.mod_cylRadius
@@ -3535,18 +3517,6 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_halftoneShape == s.mod_halftoneShape
            && mod_halftoneDensity == s.mod_halftoneDensity
            && mod_halftoneSeed == s.mod_halftoneSeed
-           && mod_texType == s.mod_texType
-           && mod_texDensity == s.mod_texDensity
-           && mod_texScale == s.mod_texScale
-           && mod_texAngle == s.mod_texAngle
-           && mod_texSpeed == s.mod_texSpeed
-           && mod_texSeed == s.mod_texSeed
-           && mod_eraseProg == s.mod_eraseProg
-           && mod_eraseDir == s.mod_eraseDir
-           && mod_eraseSpeed == s.mod_eraseSpeed
-           && mod_eraseSize == s.mod_eraseSize
-           && mod_eraseFeather == s.mod_eraseFeather
-           && mod_eraseSeed == s.mod_eraseSeed
            && mod_dissolveSeed == s.mod_dissolveSeed
            && mod_dissolveSize == s.mod_dissolveSize
            && mod_assembleAmount == s.mod_assembleAmount
@@ -3676,9 +3646,6 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_ishadAngle = s.mod_ishadAngle;
     mod_ishadDist = s.mod_ishadDist;
     mod_ishadSoft = s.mod_ishadSoft;
-    mod_glassThick = s.mod_glassThick;
-    mod_glassSpec = s.mod_glassSpec;
-    mod_glassAngle = s.mod_glassAngle;
     mod_pathEnabled = s.mod_pathEnabled;
     mod_pathStr = s.mod_pathStr;
     mod_cylRadius = s.mod_cylRadius;
@@ -3715,18 +3682,6 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_halftoneShape = s.mod_halftoneShape;
     mod_halftoneDensity = s.mod_halftoneDensity;
     mod_halftoneSeed = s.mod_halftoneSeed;
-    mod_texType = s.mod_texType;
-    mod_texDensity = s.mod_texDensity;
-    mod_texScale = s.mod_texScale;
-    mod_texAngle = s.mod_texAngle;
-    mod_texSpeed = s.mod_texSpeed;
-    mod_texSeed = s.mod_texSeed;
-    mod_eraseProg = s.mod_eraseProg;
-    mod_eraseDir = s.mod_eraseDir;
-    mod_eraseSpeed = s.mod_eraseSpeed;
-    mod_eraseSize = s.mod_eraseSize;
-    mod_eraseFeather = s.mod_eraseFeather;
-    mod_eraseSeed = s.mod_eraseSeed;
     mod_dissolveSeed = s.mod_dissolveSeed;
     mod_dissolveSize = s.mod_dissolveSize;
     mod_assembleAmount = s.mod_assembleAmount;
