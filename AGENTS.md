@@ -427,7 +427,7 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
   时对照无意义——必须用 IIIIIIII 均匀字形）；fur 内部实心度保持>55%+微弱 alpha
   population 增长。
 - 前缀冲突双案例：ripple 需防 `
-`（reflect/rgb 先例）、fur 需防 `r`（frx/fry/frz
+`（reflect/rgb 先例）、fur 需防 `\fr`（frx/fry/frz
   紧凑后缀链）——f 开头标签必须检查 fr 链。
 
 ## 候选史诗 2/3 备注
@@ -652,4 +652,20 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 - tests/flipcfade.py：淡入 alpha 12750→256042 近单调、淡出→1124、flip 46 帧运行。
 - **版本提升是发版前置条件**：tag 管线的版本校验读 meson.build version 字段——
   先提升版本再打 tag；Windows 树对应 VSFilterMod.rc 的 FILEVERSION/ProductVersion 四处。
+
+## patch m046: 方向填充 fill + 动画正确性批次（v1.36.0 / Windows v2.37.0.0，已完成）
+
+- `\fill([prog[,dir[,mode[,speed[,feather]]]]])` 方向填充：mode 0 扫色（副色卡拉OK式）
+  /1 显现，dir 四方向，speed 自动推进 %/秒，feather 柔边。覆盖实心+描边+投影整体。
+- **架构关键**：fill 不是画布替换效果而是调制效果——在捕获后就地调制 evtPixels，
+  所有下游合成器（echo/reflect/几何替换/主拷贝）自动携带填充，与一切画布效果正确组合。
+- **reveal 的 cov==0 陷阱**：未覆盖像素必须主动隐藏（keep=0 缩放），提前 skip 会把
+  未填充侧留在画面上——扫色模式的 cov<=0 skip 逻辑不能直接复用到 reveal。
+- **BDN 输出裁剪陷阱**：PNG 按事件墨迹 bbox 裁剪且 XML Graphic 带 X/Y/Width/Height——
+  方向性断言必须用 XML 偏移重建帧坐标，用帧中点切割裁剪图测量必然垃圾数据。
+- 动画正确性：`\hue/`\posterize/`\grain/`\erode/`\crt 补上 CalcAnimation——
+  `\t` 下逐帧插值而非跳变。hue 矩阵是解析时预计算的，需新增 hueDeg 字段做插值源。
+- 审计方法学：IsAnimated() 恒真（本 fork 玩家端逐帧渲染无像素缓存问题）；
+  `\t` 分支自动 m_fAnimated=true 逐帧重解析；内在动画（ripple/fur/glitch/kk）
+  在合成器/绘制层消费时间，本就逐帧正确——真正缺口只有缺 CalcAnimation 的标签。
 
