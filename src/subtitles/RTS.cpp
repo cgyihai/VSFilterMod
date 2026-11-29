@@ -1607,7 +1607,157 @@ static void ApplyMotionBlur(SubPicDesc& spd, const CRect& contentBox, double len
  * edges facing the light brighten towards white, edges facing away darken.
  * Colour-only modulation in the premultiplied surface keeps the coverage
  * invariant, so the alpha channel is never touched. */
-static void ApplyBevel(SubPicDesc& spd, const CRect& contentBox, int size, int strengthQ8)
+/* patch m049. inner shadow: darken the interior near edges that face away
+ * from the light. The shadow amount at a pixel is its own opacity times the
+ * transparency of the coverage a distance away along the shadow direction —
+ * deep interior stays clean, edge-adjacent pixels darken. A single-scale box
+ * blur on the coverage map supplies the softness. */
+static void ApplyInnerShadow(SubPicDesc& spd, const CRect& contentBox, int depthQ8,
+                             int sdx, int sdy, int soft)
+{
+    if(depthQ8 <= 0) return;
+    const int ext = (sdx > 0 ? sdx : -sdx) + (sdy > 0 ? sdy : -sdy) + soft + 2;
+    CRect rr(contentBox.left - ext, contentBox.top - ext, contentBox.right + ext, contentBox.bottom + ext);
+    if(rr.left < 0) rr.left = 0;
+    if(rr.top < 0) rr.top = 0;
+    if(rr.right > spd.w) rr.right = spd.w;
+    if(rr.bottom > spd.h) rr.bottom = spd.h;
+    const int rw = rr.right - rr.left;
+    const int rh = rr.bottom - rr.top;
+    if(rw <= 0 || rh <= 0) return;
+
+    std::vector<BYTE> covm((size_t)rw * rh);
+    for(int y = 0; y < rh; y++)
+    {
+        const unsigned int* srow = (const unsigned int*)((const BYTE*)spd.bits + (rr.top + y) * spd.pitch) + rr.left;
+        for(int x = 0; x < rw; x++)
+            covm[(size_t)y * rw + x] = (BYTE)(0xff - ((srow[x] >> 24) & 0xff));
+    }
+    /* box blur passes for softness (single-scale, horizontal then vertical) */
+    if(soft > 0)
+    {
+        std::vector<BYTE> tmp((size_t)rw * rh);
+        const int divisor = soft * 2 + 1;
+        for(int y = 0; y < rh; y++)
+        {
+            BYTE* rowp = covm.data() + (size_t)y * rw;
+            BYTE* orow = tmp.data() + (size_t)y * rw;
+            unsigned int sum = 0;
+            for(int k = 0; k <= soft && k < rw; k++) sum += rowp[k];
+            for(int x = 0; x < rw; x++)
+            {
+                orow[x] = (BYTE)((sum + divisor / 2) / divisor);
+                const int addX = x + soft + 1, removeX = x - soft;
+                if(addX < rw) sum += rowp[addX];
+                if(removeX >= 0) sum -= rowp[removeX];
+            }
+        }
+        for(int x = 0; x < rw; x++)
+        {
+            unsigned int sum = 0;
+            for(int k = 0; k <= soft && k < rh; k++) sum += tmp[(size_t)k * rw + x];
+            for(int y = 0; y < rh; y++)
+            {
+                covm[(size_t)y * rw + x] = (BYTE)((sum + divisor / 2) / divisor);
+                const int addY = y + soft + 1, removeY = y - soft;
+                if(addY < rh) sum += tmp[(size_t)addY * rw + x];
+                if(removeY >= 0) sum -= tmp[(size_t)removeY * rw + x];
+            }
+        }
+    }
+    const int ox = -rr.left, oy = -rr.top;
+    for(int y = rr.top; y < rr.bottom; y++)
+    {
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        for(int x = rr.left; x < rr.right; x++)
+        {
+            unsigned int pxl = drow[x];
+            const int cov = 0xff - ((pxl >> 24) & 0xff);
+            if(!cov) continue;
+            /* coverage at the probe point along the shadow direction */
+            int px2 = x + sdx + ox, py2 = y + sdy + oy;
+            int there = 0;
+            if(px2 >= 0 && px2 < rw && py2 >= 0 && py2 < rh)
+                there = covm[(size_t)py2 * rw + px2];
+            /* dark where the probe lands outside the ink (near edge) */
+            const int shade = (255 - there) * cov / 255 * depthQ8 / 256;
+            if(shade <= 0) continue;
+            unsigned int out = pxl & 0xff000000;
+            for(int c = 0; c < 3; c++)
+            {
+                int v = (pxl >> (c * 8)) & 0xff;
+                v = v * (255 - shade > 0 ? 255 - shade : 0) / 255;
+                out |= (unsigned int)v << (c * 8);
+            }
+            drow[x] = out;
+        }
+    }
+}
+
+/* patch m049. glass material: stylized thickness shading — body darkened by
+ * thickness, rim brightened where the coverage gradient is steep (both edge
+ * signs glow), plus a directional specular term for the light-facing side. */
+static void ApplyGlass(SubPicDesc& spd, const CRect& contentBox, int thickQ8,
+                       int specQ8, int dxv, int dyv)
+{
+    if(thickQ8 <= 0) return;
+    const int ext = (dxv > 0 ? dxv : -dxv) + (dyv > 0 ? dyv : -dyv) + 6;
+    CRect rr(contentBox.left - ext, contentBox.top - ext, contentBox.right + ext, contentBox.bottom + ext);
+    if(rr.left < 0) rr.left = 0;
+    if(rr.top < 0) rr.top = 0;
+    if(rr.right > spd.w) rr.right = spd.w;
+    if(rr.bottom > spd.h) rr.bottom = spd.h;
+    const int rw = rr.right - rr.left;
+    const int rh = rr.bottom - rr.top;
+    if(rw <= 0 || rh <= 0) return;
+    std::vector<BYTE> covm((size_t)rw * rh);
+    for(int y = 0; y < rh; y++)
+    {
+        const unsigned int* srow = (const unsigned int*)((const BYTE*)spd.bits + (rr.top + y) * spd.pitch) + rr.left;
+        for(int x = 0; x < rw; x++)
+            covm[(size_t)y * rw + x] = (BYTE)(0xff - ((srow[x] >> 24) & 0xff));
+    }
+    const int ox = -rr.left, oy = -rr.top;
+    /* body darkening fraction from thickness: thicker glass absorbs more */
+    const int absorb = thickQ8 * 40 / 256; /* up to ~40% at max */
+    for(int y = rr.top; y < rr.bottom; y++)
+    {
+        unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + y * spd.pitch);
+        for(int x = rr.left; x < rr.right; x++)
+        {
+            unsigned int pxl = drow[x];
+            const int cov = 0xff - ((pxl >> 24) & 0xff);
+            if(!cov) continue;
+            const int cx = x + ox, cy = y + oy;
+            const int c1x = cx + dxv < 0 || cx + dxv >= rw || cy + dyv < 0 || cy + dyv >= rh ? 0 : covm[(size_t)(cy + dyv) * rw + cx + dxv];
+            const int c2x = cx - dxv < 0 || cx - dxv >= rw || cy - dyv < 0 || cy - dyv >= rh ? 0 : covm[(size_t)(cy - dyv) * rw + cx - dxv];
+            const int emboss = c1x - c2x; /* signed lighting */
+            int rim = emboss > 0 ? emboss : -emboss;
+            int spec = emboss > 0 ? emboss * specQ8 / 256 : 0;
+            if(rim > 255) rim = 255;
+            if(spec > 255) spec = 255;
+            unsigned int out = pxl & 0xff000000;
+            for(int c = 0; c < 3; c++)
+            {
+                int v = (pxl >> (c * 8)) & 0xff;
+                /* thickness absorption */
+                v = v * (255 - absorb) / 255;
+                /* rim light toward white-coverage */
+                const int add = rim * 2 / 3 + spec;
+                if(add > 0)
+                {
+                    v = v + ((cov - v) * (add > 255 ? 255 : add) + 127) / 255;
+                    if(v > cov) v = cov;
+                }
+                out |= (unsigned int)(v < 0 ? 0 : v) << (c * 8);
+            }
+            drow[x] = out;
+        }
+    }
+}
+
+static void ApplyBevel(SubPicDesc& spd, const CRect& contentBox, int size, int strengthQ8,
+                        int dxv, int dyv, int hiCol, int shCol)
 {
     if(size <= 0 || strengthQ8 <= 0) return;
 
@@ -1690,7 +1840,7 @@ static void ApplyBevel(SubPicDesc& spd, const CRect& contentBox, int size, int s
         unsigned int* drow = (unsigned int*)((BYTE*)spd.bits + (rr.top + y) * spd.pitch) + rr.left;
         for(int x = 0; x < rw; x++)
         {
-            const int emboss = coverageAt(x + size, y + size) - coverageAt(x - size, y - size);
+            const int emboss = coverageAt(x + dxv, y + dyv) - coverageAt(x - dxv, y - dyv);
             if(!emboss) continue;
             int light = (emboss * strengthQ8 + 128) >> 8;
             if(light > 255) light = 255;
@@ -1707,13 +1857,23 @@ static void ApplyBevel(SubPicDesc& spd, const CRect& contentBox, int size, int s
                 int v = (pxl >> (c * 8)) & 0xff;
                 if(light > 0)
                 {
-                    /* brighten towards coverage-scaled white */
-                    v = v + ((cov - v) * light + 127) / 255;
+                    /* brighten towards coverage-scaled white or the highlight tint */
+                    int target = cov;
+                    if(hiCol >= 0)
+                        target = ((hiCol >> (c * 8)) & 0xff) * cov / 255;
+                    v = v + ((target - v) * light + 127) / 255;
                     if(v > cov) v = cov;
                 }
                 else
                 {
-                    v = (v * (255 + light) + 127) / 255;
+                    if(shCol >= 0)
+                    {
+                        /* darken towards the shadow tint scaled by coverage */
+                        const int target = ((shCol >> (c * 8)) & 0xff) * cov / 255;
+                        v = v + ((target - v) * (-light) + 127) / 255;
+                    }
+                    else
+                        v = (v * (255 + light) + 127) / 255;
                 }
                 if(v < 0) v = 0;
                 out |= (unsigned int)v << (c * 8);
@@ -4913,6 +5073,21 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
         }
 #endif
+#ifdef _VSMOD // patch m049. inner shadow: must precede the \i italic prefix
+        // swallow (same lesson as imatte/iglow)
+        else if(!cmd.Find(L"ishad"))
+        {
+            if(cmd.GetLength() > 5)
+            {
+                const WCHAR suffixStart = cmd[5];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '+' || suffixStart == '-')
+                {
+                    params.Add(cmd.Mid(5));
+                    cmd = cmd.Left(5);
+                }
+            }
+        }
+#endif
         else if(!cmd.Find(L"i"))
             params.Add(cmd.Mid(1)), cmd = cmd.Left(1);
 #ifdef _VSMOD // patch m014. glow colour/alpha: must precede the glow prefix branch
@@ -6779,6 +6954,50 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
         }
 #endif
+        else if(cmd == L"ishad")
+        {
+#ifdef _VSMOD // patch m049. inner shadow
+            /* \ishad(depth[,angle[,dist[,soft]]]): depth 0-100 darkness percent,
+             * angle shadow direction degrees (default 135 = down-right),
+             * dist probe distance px, soft edge blur px. \ishad(0) disables. */
+            if(params.GetCount() > 0)
+            {
+                const double depth = vsfm::WcsToD(params[0], NULL);
+                style.mod_ishadDepth = CalcAnimation(depth < 0 ? 0 : depth > 100 ? 100 : depth, style.mod_ishadDepth, fAnimate);
+                if(params.GetCount() > 1) style.mod_ishadAngle = vsfm::WcsToD(params[1], NULL);
+                if(params.GetCount() > 2) style.mod_ishadDist = vsfm::WcsToD(params[2], NULL);
+                if(params.GetCount() > 3) style.mod_ishadSoft = vsfm::WcsToD(params[3], NULL);
+            }
+            else
+            {
+                style.mod_ishadDepth = org.mod_ishadDepth;
+                style.mod_ishadAngle = org.mod_ishadAngle;
+                style.mod_ishadDist = org.mod_ishadDist;
+                style.mod_ishadSoft = org.mod_ishadSoft;
+            }
+#endif
+        }
+        else if(cmd == L"glass")
+        {
+#ifdef _VSMOD // patch m049. glass material
+            /* \glass(thick[,spec[,angle]]): thick 0-100 thickness absorption,
+             * spec 0-100 specular intensity, angle light direction degrees.
+             * \glass(0) disables. */
+            if(params.GetCount() > 0)
+            {
+                const double thick = vsfm::WcsToD(params[0], NULL);
+                style.mod_glassThick = CalcAnimation(thick < 0 ? 0 : thick > 100 ? 100 : thick, style.mod_glassThick, fAnimate);
+                if(params.GetCount() > 1) style.mod_glassSpec = vsfm::WcsToD(params[1], NULL);
+                if(params.GetCount() > 2) style.mod_glassAngle = vsfm::WcsToD(params[2], NULL);
+            }
+            else
+            {
+                style.mod_glassThick = org.mod_glassThick;
+                style.mod_glassSpec = org.mod_glassSpec;
+                style.mod_glassAngle = org.mod_glassAngle;
+            }
+#endif
+        }
         else if(cmd == L"bevel")
         {
             if(params.GetCount() > 0)
@@ -6789,11 +7008,21 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 const double ns = CalcAnimation(strength, style.mod_bevelStrength, fAnimate);
                 style.mod_bevelSize = !(nz > 0) ? 0 : nz > 256 ? 256 : nz;
                 style.mod_bevelStrength = !(ns > 0) ? 0 : ns > 64 ? 64 : ns;
+                /* patch m049. optional lighting angle + highlight/shadow tints */
+                if(params.GetCount() > 2)
+                    style.mod_bevelAngle = vsfm::WcsToD(params[2], NULL);
+                if(params.GetCount() > 3 && params[3].GetLength() > 0)
+                    style.mod_bevelHiCol = (double)(long)vsfm::WcsToL(params[3], NULL, 16);
+                if(params.GetCount() > 4 && params[4].GetLength() > 0)
+                    style.mod_bevelShCol = (double)(long)vsfm::WcsToL(params[4], NULL, 16);
             }
             else
             {
                 style.mod_bevelSize = org.mod_bevelSize;
                 style.mod_bevelStrength = org.mod_bevelStrength;
+                style.mod_bevelAngle = org.mod_bevelAngle;
+                style.mod_bevelHiCol = org.mod_bevelHiCol;
+                style.mod_bevelShCol = org.mod_bevelShCol;
             }
         }
         else if(cmd == L"clipf")
@@ -8558,6 +8787,9 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
          * magnitude wins when words disagree, and the winner's secondary
          * parameters (angle, strength) come along. */
         double bevelSize = 0, bevelStrength = 1;
+        double ishadDepth = 0, ishadAngle = 135, ishadDist = 3, ishadSoft = 2;
+        double glassThick = 0, glassSpec = 50, glassAngle = 135;
+        double bevelAngle = 45, bevelHiCol = -1, bevelShCol = -1;
         double mblurLength = 0, mblurAngle = 0;
         POSITION fxlinepos = s->GetHeadPosition();
         while(fxlinepos)
@@ -8572,6 +8804,25 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     bevelSize = w->m_style.mod_bevelSize;
                     bevelStrength = w->m_style.mod_bevelStrength;
                 }
+                if(fabs(w->m_style.mod_bevelSize) > 0)
+                {
+                    bevelAngle = w->m_style.mod_bevelAngle;
+                    bevelHiCol = w->m_style.mod_bevelHiCol;
+                    bevelShCol = w->m_style.mod_bevelShCol;
+                }
+                if(fabs(w->m_style.mod_ishadDepth) > fabs(ishadDepth))
+                {
+                    ishadDepth = w->m_style.mod_ishadDepth;
+                    ishadAngle = w->m_style.mod_ishadAngle;
+                    ishadDist = w->m_style.mod_ishadDist;
+                    ishadSoft = w->m_style.mod_ishadSoft;
+                }
+                if(fabs(w->m_style.mod_glassThick) > fabs(glassThick))
+                {
+                    glassThick = w->m_style.mod_glassThick;
+                    glassSpec = w->m_style.mod_glassSpec;
+                    glassAngle = w->m_style.mod_glassAngle;
+                }
                 if(fabs(w->m_style.mod_mblurLength) > fabs(mblurLength))
                 {
                     mblurLength = w->m_style.mod_mblurLength;
@@ -8581,7 +8832,28 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
         }
         if(bevelSize > 0 && !tbbox.IsRectEmpty())
         {
-            ApplyBevel(tspd, tbbox, (int)(bevelSize + 0.5), (int)(bevelStrength * 256 + 0.5));
+            const double brad = bevelAngle * (3.14159265358979323846 / 180.0);
+            const int bdx = (int)(vsfm::DetCos(brad) * (bevelSize > 0 ? bevelSize : 1) + (vsfm::DetCos(brad) >= 0 ? 0.5 : -0.5));
+            const int bdy = (int)(vsfm::DetSin(brad) * (bevelSize > 0 ? bevelSize : 1) + (vsfm::DetSin(brad) >= 0 ? 0.5 : -0.5));
+            ApplyBevel(tspd, tbbox, (int)(bevelSize + 0.5), (int)(bevelStrength * 256 + 0.5),
+                       bdx > 0 ? bdx : 1, bdy > 0 ? bdy : 1, (int)bevelHiCol, (int)bevelShCol);
+        }
+        if(ishadDepth > 0 && !tbbox.IsRectEmpty())
+        {
+            /* patch m049. inner shadow */
+            const double irad = ishadAngle * (3.14159265358979323846 / 180.0);
+            const int idx2 = (int)(vsfm::DetCos(irad) * ishadDist + (vsfm::DetCos(irad) >= 0 ? 0.5 : -0.5));
+            const int idy2 = (int)(vsfm::DetSin(irad) * ishadDist + (vsfm::DetSin(irad) >= 0 ? 0.5 : -0.5));
+            ApplyInnerShadow(tspd, tbbox, (int)(ishadDepth * 256 / 100 + 0.5), idx2, idy2, (int)(ishadSoft + 0.5));
+        }
+        if(glassThick > 0 && !tbbox.IsRectEmpty())
+        {
+            /* patch m049. glass material */
+            const double grad = glassAngle * (3.14159265358979323846 / 180.0);
+            const int gdx = (int)(vsfm::DetCos(grad) * 2 + (vsfm::DetCos(grad) >= 0 ? 0.5 : -0.5));
+            const int gdy = (int)(vsfm::DetSin(grad) * 2 + (vsfm::DetSin(grad) >= 0 ? 0.5 : -0.5));
+            ApplyGlass(tspd, tbbox, (int)(glassThick * 256 / 100 + 0.5), (int)(glassSpec * 256 / 100 + 0.5),
+                       gdx != 0 ? gdx : 1, gdy != 0 ? gdy : 1);
         }
         if(mblurLength > 0 && !tbbox.IsRectEmpty())
         {

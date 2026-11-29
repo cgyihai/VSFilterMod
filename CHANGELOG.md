@@ -2,6 +2,10 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.39.0
+
+- **`evel` angle/tint extension + `\ishad` inner shadow + `\glass` material** — directional lighting, highlight/shadow colors, softness control
+
 ## v1.38.0
 
 - **`\tex(type,density,scale,angle,speed,seed)` procedural texture fill** — rock/bark/seal noise textures inside ink with drift animation

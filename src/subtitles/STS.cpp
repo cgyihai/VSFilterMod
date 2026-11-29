@@ -3333,6 +3333,16 @@ void STSStyle::SetDefault()
     mod_mblurAngle = 0;
     mod_bevelSize = 0;
     mod_bevelStrength = 1;
+    mod_bevelAngle = 45;
+    mod_bevelHiCol = -1;
+    mod_bevelShCol = -1;
+    mod_ishadDepth = 0;
+    mod_ishadAngle = 135;
+    mod_ishadDist = 3;
+    mod_ishadSoft = 2;
+    mod_glassThick = 0;
+    mod_glassSpec = 50;
+    mod_glassAngle = 135;
     // patch m017. arc text
     mod_pathEnabled = 0;
     mod_pathStr.Empty();
@@ -3464,6 +3474,16 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_mblurAngle == s.mod_mblurAngle
            && mod_bevelSize == s.mod_bevelSize
            && mod_bevelStrength == s.mod_bevelStrength
+           && mod_bevelAngle == s.mod_bevelAngle
+           && mod_bevelHiCol == s.mod_bevelHiCol
+           && mod_bevelShCol == s.mod_bevelShCol
+           && mod_ishadDepth == s.mod_ishadDepth
+           && mod_ishadAngle == s.mod_ishadAngle
+           && mod_ishadDist == s.mod_ishadDist
+           && mod_ishadSoft == s.mod_ishadSoft
+           && mod_glassThick == s.mod_glassThick
+           && mod_glassSpec == s.mod_glassSpec
+           && mod_glassAngle == s.mod_glassAngle
            && mod_pathEnabled == s.mod_pathEnabled
            && mod_pathStr == s.mod_pathStr
            && mod_cylRadius == s.mod_cylRadius
@@ -3619,6 +3639,16 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_mblurAngle = s.mod_mblurAngle;
     mod_bevelSize = s.mod_bevelSize;
     mod_bevelStrength = s.mod_bevelStrength;
+    mod_bevelAngle = s.mod_bevelAngle;
+    mod_bevelHiCol = s.mod_bevelHiCol;
+    mod_bevelShCol = s.mod_bevelShCol;
+    mod_ishadDepth = s.mod_ishadDepth;
+    mod_ishadAngle = s.mod_ishadAngle;
+    mod_ishadDist = s.mod_ishadDist;
+    mod_ishadSoft = s.mod_ishadSoft;
+    mod_glassThick = s.mod_glassThick;
+    mod_glassSpec = s.mod_glassSpec;
+    mod_glassAngle = s.mod_glassAngle;
     mod_pathEnabled = s.mod_pathEnabled;
     mod_pathStr = s.mod_pathStr;
     mod_cylRadius = s.mod_cylRadius;

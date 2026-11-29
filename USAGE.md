@@ -644,6 +644,33 @@ Characters fade in (mode 0, default) or out (mode 1) one at a time, sweeping lef
 {\cfade(25,12,1)}       <- fade out one at a time
 ```
 
+### evel enhanced — directional tinted emboss 🆕
+
+`evel(size,strength[,angle[,hicol[,shcol]]])` adds angle (light direction deg, default 45), hicol/shcol (highlight/shadow tints, ASS hex).
+
+### \ishad — inner shadow 🆕
+
+| param | default | description |
+|---|---|---|
+| depth | - | depth 0-100 (0=off) |
+| angle | 135 | shadow direction deg |
+| dist | 3 | probe distance px |
+| soft | 2 | softness px |
+
+```
+{\ishad(70,135,6,3)}Hello      ← inner shadow
+```
+
+### \glass — 玻璃材质 🆕
+
+`\glass(thick[,spec[,angle]])`：thick 厚度吸光0-100，spec 高光强度，angle 光照方向。厚度越大吸光越深，边缘高光模拟玻璃折射感。
+
+```
+{\glass(60,90,135)}Hello       ← glass text
+```
+
+### 	ex — procedural texture 🆕
+
 ### \tex — Procedural Texture Fill 🆕
 
 Generates procedural noise textures inside the text ink. Three types with
