@@ -3277,8 +3277,10 @@ static inline void ApplyWriteClip(CWord* w, CPoint p, int lineAscent, int lineDe
      * the wipe span (geometric mutations shift ink slightly, accepted). */
     const double cx0 = p.x / 8.0;
     const double cw = (w->m_width > 0 ? w->m_width : 8) / 8.0;
-    const double cy0 = (p.y - lineAscent) / 8.0;
-    const double chh = (lineAscent + lineDescent) / 8.0;
+    /* patch m052: line ascent/descent are PIXEL units while p is
+     * eighth-pixels — the vertical wipe geometry was off by 8x. */
+    const double cy0 = p.y / 8.0 - lineAscent;
+    const double chh = lineAscent + lineDescent;
     if(w->m_writeDir == 1)
     {
         const int fx = (int)(cx0 + cw - prog * cw);

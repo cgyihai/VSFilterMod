@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.42.0
+
+- **垂直 `\write` 几何修复**——行 ascent/descent 是像素单位而笔位置是 1/8 像素，垂直擦入错位 8 倍。**Demo.ass** 扩展至 59 事件覆盖全部特效标签
+
 ## v1.41.0
 
 - **`\inkbleed(amount,dir,size,speed,seed)` 水墨晕染**——噪声通道触须扩散；**`\smoke(amount,angle,speed,turb,seed)` 烟雾消散/汇聚**——风驱碎裂漂移，`	` amount 方向决定聚散

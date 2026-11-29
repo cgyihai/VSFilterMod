@@ -2,6 +2,10 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.42.0
+
+- **vertical `\write` geometry fix** — line ascent/descent are pixel units vs the eighth-pixel pen position; the vertical wipe was off by 8x. **Demo.ass** extended to 59 events showcasing every effect tag
+
 ## v1.41.0
 
 - **`\inkbleed(amount,dir,size,speed,seed)` watercolor ink bleed** — noise-channel tendril diffusion; **`\smoke(amount,angle,speed,turb,seed)` smoke dissipate/gather** — wind-driven breakup+drift, `	` amount direction picks dissipate vs gather
