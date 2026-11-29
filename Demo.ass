@@ -1,0 +1,57 @@
+﻿[Script Info]
+Title: VSFilterMod effects demo - every tag, one per line
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+YCbCr Matrix: TV.709
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Demo,Microsoft YaHei,250,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,0,0,5,20,20,20,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:04.00,Demo,,0,0,0,,glow bloom,{\an5\pos(960,540)\fs250\glow(40,1.8)}Hello 你好
+Dialogue: 0,0:00:04.00,0:00:08.00,Demo,,0,0,0,,glowc glowa color,{\an5\pos(960,540)\fs250\glow(35)\glowc&H00FFFF&\glowa&H30&}Hello 你好
+Dialogue: 0,0:00:08.00,0:00:12.00,Demo,,0,0,0,,iglow neon,{\an5\pos(960,540)\fs250\iglow(12,2.2)\1a&HA0&}Hello 你好
+Dialogue: 0,0:00:12.00,0:00:16.00,Demo,,0,0,0,,vgrad linear gradient,{\an5\pos(960,540)\fs250\1vc&H0000FF&,&H0000FF&,&H00FFFF&,&H00FFFF&\vgrad(90)}Hello 你好
+Dialogue: 0,0:00:16.00,0:00:20.00,Demo,,0,0,0,,rgrad radial gradient,{\an5\pos(960,540)\fs250\1vc&HFFFFFF&,&HFFFFFF&,&H0000FF&,&H0000FF&\rgrad(1.5)}Hello 你好
+Dialogue: 0,0:00:20.00,0:00:24.00,Demo,,0,0,0,,mgrad multicolor,{\an5\pos(960,540)\fs250\mgrad(&H0000FF&,&H00FFFF&,&HFFFFFF&)\vgrad(45)}Hello 你好
+Dialogue: 0,0:00:24.00,0:00:28.00,Demo,,0,0,0,,hue rotation,{\an5\pos(960,540)\fs250\hue(0)\t(\hue(360))}Hello 你好
+Dialogue: 0,0:00:28.00,0:00:32.00,Demo,,0,0,0,,posterize,{\an5\pos(960,540)\fs250\1vc&H0000FF&,&H00FFFF&,&HFF0000&,&H00FF00&\posterize(4)}Hello 你好
+Dialogue: 0,0:00:32.00,0:00:36.00,Demo,,0,0,0,,shadblur bordblur,{\an5\pos(960,540)\fs250\bord8\shad8\3c&H0000FF&\bordblur(5)\shadblur(9)}Hello 你好
+Dialogue: 0,0:00:36.00,0:00:40.00,Demo,,0,0,0,,mblur motion blur,{\an5\pos(960,540)\fs250\mblur(0,55)}Hello 你好
+Dialogue: 0,0:00:40.00,0:00:44.00,Demo,,0,0,0,,extrude 3d,{\an5\pos(960,540)\fs250\extrude(30,90,&H000080&,30)}Hello 你好
+Dialogue: 0,0:00:44.00,0:00:48.00,Demo,,0,0,0,,echo trail,{\an5\pos(960,540)\fs250\echo(4,-16,9,0.55)}Hello 你好
+Dialogue: 0,0:00:48.00,0:00:52.00,Demo,,0,0,0,,persp perspective,{\an5\pos(960,540)\fs250\fry55\persp(500)}Hello 你好
+Dialogue: 0,0:00:52.00,0:00:56.00,Demo,,0,0,0,,pin corner pin,{\an5\pos(960,540)\fs250\pin(350,300,1570,420,1450,780,450,700)}Hello 你好
+Dialogue: 0,0:00:56.00,0:01:00.00,Demo,,0,0,0,,bevel relief,{\an5\pos(960,540)\fs250\bevel(4,1.6)}Hello 你好
+Dialogue: 0,0:01:00.00,0:01:04.00,Demo,,0,0,0,,arc curve,{\an5\pos(960,540)\fs250\arc(650)}Hello 你好
+Dialogue: 0,0:01:04.00,0:01:08.00,Demo,,0,0,0,,wave rolling,{\an5\pos(960,540)\fs250\wave(15,320)\t(\wave(15,320,360))}Hello 你好
+Dialogue: 0,0:01:08.00,0:01:12.00,Demo,,0,0,0,,path text,{\an5\pos(960,540)\fs250\path(m 300 600 b 700 300 1200 900 1620 500)}Hello 你好
+Dialogue: 0,0:01:12.00,0:01:16.00,Demo,,0,0,0,,cyl cylinder,{\an5\pos(960,540)\fs250\cyl(500,0,90)}Hello 你好
+Dialogue: 0,0:01:16.00,0:01:20.00,Demo,,0,0,0,,img texture fill,{\an5\pos(960,540)\fs250\1img(demo-texture.png)\imgscale(1.5)}Hello 你好
+Dialogue: 0,0:01:20.00,0:01:24.00,Demo,,0,0,0,,grain film,{\an5\pos(960,540)\fs250\grain(35)}Hello 你好
+Dialogue: 0,0:01:24.00,0:01:28.00,Demo,,0,0,0,,erode decay,{\an5\pos(960,540)\fs250\erode(45)}Hello 你好
+Dialogue: 0,0:01:28.00,0:01:32.00,Demo,,0,0,0,,crt monitor,{\an5\pos(960,540)\fs250\crt(80,70)}Hello 你好
+Dialogue: 0,0:01:32.00,0:01:36.00,Demo,,0,0,0,,reflect mirror,{\an5\pos(960,540)\fs250\reflect(55,6,80)}Hello 你好
+Dialogue: 0,0:01:36.00,0:01:40.00,Demo,,0,0,0,,glitch signal,{\an5\pos(960,540)\fs250\glitch(60,10)}Hello 你好
+Dialogue: 0,0:01:40.00,0:01:44.00,Demo,,0,0,0,,rgb chromatic,{\an5\pos(960,540)\fs250\rgb(8)}Hello 你好
+Dialogue: 0,0:01:44.00,0:01:48.00,Demo,,0,0,0,,ripple water,{\an5\pos(960,540)\fs250\ripple(12,200,80)}Hello 你好
+Dialogue: 0,0:01:48.00,0:01:52.00,Demo,,0,0,0,,fur edges,{\an5\pos(960,540)\fs250\fur(8,6)}Hello 你好
+Dialogue: 0,0:01:52.00,0:01:56.00,Demo,,0,0,0,,mesh lens,{\an5\pos(960,540)\fs250\mesh(80)\t(2000,3800,\mesh(-80))}Hello 你好
+Dialogue: 0,0:01:56.00,0:02:00.00,Demo,,0,0,0,,tear apart,{\an5\pos(960,540)\fs250\tear(0)\t(1000,3000,\tear(80))}Hello 你好
+Dialogue: 0,0:02:00.00,0:02:04.00,Demo,,0,0,0,,dissolve out,{\an5\pos(960,540)\fs250\dissolve(0)\t(800,3200,\dissolve(85))}Hello 你好
+Dialogue: 0,0:02:04.00,0:02:08.00,Demo,,0,0,0,,assemble in,{\an5\pos(960,540)\fs250\assemble(150)\t(0,1800,\assemble(0))}Hello 你好
+Dialogue: 0,0:02:08.00,0:02:12.00,Demo,,0,0,0,,particles scatter,{\an5\pos(960,540)\fs250\particles(0,1,10,90,120,40,4,40)\t(600,3400,\particles(180,1,10,90,120,40,4,40))}Hello 你好
+Dialogue: 0,0:02:12.00,0:02:16.00,Demo,,0,0,0,,particles gather,{\an5\pos(960,540)\fs250\particles(160,2,9,90,90,50,3,35)\t(0,2000,\particles(0,2,9,90,90,50,3,35))}Hello 你好
+Dialogue: 0,0:02:16.00,0:02:20.00,Demo,,0,0,0,,clipf feather,{\an5\pos(960,540)\fs250\clip(560,300,1360,780)\clipf(60)}Hello 你好
+Dialogue: 0,0:02:20.00,0:02:24.00,Demo,,0,0,0,,jitter shake,{\an5\pos(960,540)\fs250\jitter(6,6,4,4,120)}Hello 你好
+Dialogue: 0,0:02:24.00,0:02:28.00,Demo,,0,0,0,,rnd random,{\an5\pos(960,540)\fs250\rnd(8)\rndz(15)}Hello 你好
+Dialogue: 0,0:02:28.00,0:02:32.00,Demo,,0,0,0,,distort warp,{\an5\pos(960,540)\fs250\distort(60,-40,-60,40,30,50)}Hello 你好
+Dialogue: 0,0:02:32.00,0:02:36.00,Demo,,0,0,0,,moves3 path move,{\an5\pos(960,540)\fs250\moves3(400,300,960,700,1520,400,0,3500)}Hello 你好
+Dialogue: 0,0:02:36.00,0:02:40.00,Demo,,0,0,0,,kk karaoke,{\an5\pos(960,540)\fs250\kk50\2c&H0000FF&}Hello 你好
+Dialogue: 1,0:02:40.00,0:02:44.00,Demo,,0,0,0,,matte content(texture move),{\an5\pos(960,540)\fs250\fscx260\fscy260\1img(demo-texture.png)\move(700,540,1220,540,0,3800)}Hello 你好
+Dialogue: 0,0:02:40.00,0:02:44.00,Demo,,0,0,0,,matte mask,{\an5\pos(960,540)\fs250\matte1}Hello 你好
