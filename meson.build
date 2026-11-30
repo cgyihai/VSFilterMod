@@ -1,5 +1,5 @@
 project('vsfiltermod', 'c', 'cpp',
-    version : '1.43.0',
+    version : '1.44.0',
     license : 'GPL-2.0-or-later',
     meson_version : '>=0.59.0',
     default_options : [
@@ -435,6 +435,18 @@ if get_option('tests')
                  args : [files('tests/pin.py'),
                          vsfmrender.full_path(),
                          meson.current_build_dir() / 'pin-test'],
+                 depends : [vsfmrender],
+                 timeout : 120)
+            test('warp', py,
+                 args : [files('tests/warp.py'),
+                         vsfmrender.full_path(),
+                         meson.current_build_dir() / 'warp-test'],
+                 depends : [vsfmrender],
+                 timeout : 120)
+            test('led', py,
+                 args : [files('tests/led.py'),
+                         vsfmrender.full_path(),
+                         meson.current_build_dir() / 'led-test'],
                  depends : [vsfmrender],
                  timeout : 120)
             test('mgrad', py,

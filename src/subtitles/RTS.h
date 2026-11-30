@@ -260,6 +260,7 @@ public:
     double m_fillProg, m_fillDir, m_fillMode, m_fillSpeed, m_fillFeather;
     COLORREF m_fillColor;
     double m_halftoneSize, m_halftoneAngle, m_halftoneShape, m_halftoneDensity, m_halftoneSeed;
+    double m_ledCols, m_ledRows, m_ledSize, m_ledShape, m_ledGlow;
     double m_inkbleedAmount, m_inkbleedDir, m_inkbleedSize, m_inkbleedSpeed, m_inkbleedSeed;
     double m_smokeAmount, m_smokeAngle, m_smokeSpeed, m_smokeTurb, m_smokeSeed;
     double m_assembleAmount, m_assembleSeed, m_assembleSize;

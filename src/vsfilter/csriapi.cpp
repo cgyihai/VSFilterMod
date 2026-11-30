@@ -693,6 +693,16 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "四角钉扎透视；行布局盒四角（自左上顺时针）映射到输出像素四角点，\\pin0 关闭"
     },
     {
+      "name": "warp",
+      "signature": "\\warp(x0,y0,x1,y1,cols,rows,nx1,ny1,...)",
+      "help": "网格形变（布料/皮肤跟踪）；参考矩形 x0,y0,x1,y1 铺 cols×rows 网格，各节点（行优先，输出像素）给出本帧位置，字形按所在网格单元双线性搬运，\\warp0 关闭"
+    },
+    {
+      "name": "led",
+      "signature": "\\led(cols,rows[,size[,shape[,glow]]])",
+      "help": "LED 灯珠矩阵；cols/rows 为横向/竖向灯珠数量，size 灯珠直径 px（0/auto），shape 0 圆/1 方，glow 光晕半径（省略自动、0 关闭），\\led0 关闭"
+    },
+    {
       "name": "wave",
       "signature": "\\wave(amp,freq[,phase])",
       "help": "波浪文字；字形沿正弦基线排布并随切线旋转，amp/freq 输出像素、phase 度数，\\wave0 关闭"

@@ -557,3 +557,9 @@ SSF/RealText 解析器和 DirectX 字幕图层后端都已删除，Aegisub、Avi
 来自 VapourSynth（LGPL 2.1）。
 
 与原版相同，采用 [GNU 通用公共许可证 2.0 或更高版本](LICENSE)。
+
+### `\led(cols,rows[,size[,shape[,glow]]])` — LED 灯珠矩阵
+
+把文字重构成交通灯式圆形/方形灯珠。`cols`/`rows` 分别控制横向与竖向
+灯珠数量，`size` 为灯珠直径（0 自动）；内置光晕可用 `\glowc` 染色、
+glow 0 关闭。它是离散灯珠重构，与 `\crt` 扫描线完全不同。`\led0` 关闭。

@@ -2,17 +2,26 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.44.0
+
+- **`\led(cols,rows[,size[,shape[,glow]]])` LED 灯珠矩阵**——横竖灯珠数量独立、圆/方灯珠、直径可调，自带可被 `\glowc` 染色的光晕
+- **`\warp(x0,y0,x1,y1,cols,rows,nodes...)` 网格形变**——双线性网格 warp 工作区补丁已验证并整合
+
+## v1.43.0
+
+- 按测试反馈移除 `\tex`、`\glass`、`\erase`、`\write`；保留 arc/wave/kk/flip/cfade 共用的逐字拆分基建
+
 ## v1.42.0
 
 - **垂直 `\write` 几何修复**——行 ascent/descent 是像素单位而笔位置是 1/8 像素，垂直擦入错位 8 倍。**Demo.ass** 扩展至 59 事件覆盖全部特效标签
 
 ## v1.41.0
 
-- **`\inkbleed(amount,dir,size,speed,seed)` 水墨晕染**——噪声通道触须扩散；**`\smoke(amount,angle,speed,turb,seed)` 烟雾消散/汇聚**——风驱碎裂漂移，`	` amount 方向决定聚散
+- **`\inkbleed(amount,dir,size,speed,seed)` 水墨晕染**——噪声通道触须扩散；**`\smoke(amount,angle,speed,turb,seed)` 烟雾消散/汇聚**——风驱碎裂漂移，`\t` amount 方向决定聚散
 
 ## v1.39.0
 
-- **`evel` 方向/颜色扩展 + `\ishad` 内阴影 + `\glass` 玻璃材质**——光照方向/亮面投影颜色/柔和度可控
+- **`\bevel` 方向/颜色扩展 + `\ishad` 内阴影 + `\glass` 玻璃材质**——光照方向/亮面投影颜色/柔和度可控
 
 ## v1.38.0
 

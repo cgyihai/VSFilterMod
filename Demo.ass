@@ -1,6 +1,6 @@
 [Script Info]
 ; VSFilterMod effects demo - one effect per line, non-overlapping 4s slots.
-; Requires this fork's renderer (67 tags). Keep demo-texture.png next to this file.
+; Requires this fork's renderer (76 tags). Keep demo-texture.png next to this file.
 Title: VSFilterMod effects demo
 ScriptType: v4.00+
 PlayResX: 1920
@@ -55,14 +55,15 @@ Dialogue: 0,0:02:32.00,0:02:36.00,Demo,moves3,0,0,0,,{\an5\fs250\moves3(400,300,
 Dialogue: 0,0:02:36.00,0:02:40.00,Demo,kk-typewriter,0,0,0,,{\an5\pos(960,540)\fs250\kk(8,25)}Hello 你好
 Dialogue: 1,0:02:40.00,0:02:44.00,Demo,matte-content,0,0,0,,{\an5\fs250\fscx260\fscy260\1img(demo-texture.png)\move(700,540,1220,540,0,3800)}Hello 你好
 Dialogue: 0,0:02:40.00,0:02:44.00,Demo,matte-mask,0,0,0,,{\an5\pos(960,540)\fs250\matte1}Hello 你好
-lip(30,15)}Hello 你好
-Dialogue: 0,0:02:44.00,0:02:48.00,Default,flip,0,0,0,,{\an5\pos(960,540)\flip(30,15)}Hello 你好
-Dialogue: 0,0:02:48.00,0:02:52.00,Default,cfade,0,0,0,,{\an5\pos(960,540)\cfade(25,12)}Hello 你好
-Dialogue: 0,0:02:52.00,0:02:56.00,Default,fill-sweep,0,0,0,,{\an5\pos(960,540)\2c&H0000FF&\fill(0,0,0,30)}Hello 你好
-Dialogue: 0,0:02:56.00,0:03:00.00,Default,fill-reveal,0,0,0,,{\an5\pos(960,540)\fill(0,2,1,30)}Hello 你好
+Dialogue: 0,0:02:44.00,0:02:48.00,Demo,flip,0,0,0,,{\an5\pos(960,540)\fs250\flip(30,15)}Hello 你好
+Dialogue: 0,0:02:48.00,0:02:52.00,Demo,cfade,0,0,0,,{\an5\pos(960,540)\fs250\cfade(25,12)}Hello 你好
+Dialogue: 0,0:02:52.00,0:02:56.00,Demo,fill-sweep,0,0,0,,{\an5\pos(960,540)\fs250\2c&H0000FF&\fill(0,0,0,30)}Hello 你好
+Dialogue: 0,0:02:56.00,0:03:00.00,Demo,fill-reveal,0,0,0,,{\an5\pos(960,540)\fs250\fill(0,2,1,30)}Hello 你好
 Dialogue: 0,0:03:24.00,0:03:28.00,Demo,bevel-lit,0,0,0,,{\an5\pos(960,540)\fs250\bevel(5,1.2,135,&H0000FF&,&H000000&)}Hello 你好
 Dialogue: 0,0:03:28.00,0:03:32.00,Demo,ishad,0,0,0,,{\an5\pos(960,540)\fs250\ishad(70,135,6,3)}Hello 你好
 Dialogue: 0,0:03:36.00,0:03:40.00,Demo,halftone,0,0,0,,{\an5\pos(960,540)\fs250\halftone(5,45,0)}Hello 你好
 Dialogue: 0,0:03:40.00,0:03:44.00,Demo,inkbleed,0,0,0,,{\an5\pos(960,540)\fs250\inkbleed(6,0,8,6)}Hello 你好
 Dialogue: 0,0:03:44.00,0:03:48.00,Demo,smoke-dissipate,0,0,0,,{\an5\pos(960,540)\fs250\smoke(0,90,30)\t(\smoke(100,90,30))}Hello 你好
 Dialogue: 0,0:03:48.00,0:03:52.00,Demo,smoke-gather,0,0,0,,{\an5\pos(960,540)\fs250\smoke(100,270,30)\t(\smoke(0,270,30))}Hello 你好
+Dialogue: 0,0:03:52.00,0:03:56.00,Demo,led-round,0,0,0,,{\an5\pos(960,540)\fs250\1c&H000000FF&\led(64,18,9,0)}LED 你好
+Dialogue: 0,0:03:56.00,0:04:00.00,Demo,led-square,0,0,0,,{\an5\pos(960,540)\fs250\1c&H00FFFF&\glowc&H000000FF&\led(48,14,11,1)}LED 你好

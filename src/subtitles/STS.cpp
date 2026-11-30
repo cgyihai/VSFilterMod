@@ -3379,6 +3379,11 @@ void STSStyle::SetDefault()
     mod_halftoneShape = 0;
     mod_halftoneDensity = 100;
     mod_halftoneSeed = 0;
+    mod_ledCols = 0;
+    mod_ledRows = 0;
+    mod_ledSize = 0;
+    mod_ledShape = 0;
+    mod_ledGlow = -1;
     mod_assembleAmount = 0;
     mod_assembleSeed = 0;
     mod_assembleSize = 16;
@@ -3419,6 +3424,10 @@ void STSStyle::SetDefault()
     mod_pinEnabled = false;
     for(int pi = 0; pi < 4; pi++) { mod_pinX[pi] = 0; mod_pinY[pi] = 0; }
     mod_pinBbx = mod_pinBby = mod_pinBbw = mod_pinBbh = 0;
+    mod_warpEnabled = false;
+    mod_warpCols = mod_warpRows = 0;
+    for(int wi = 0; wi < 4; wi++) mod_warpRect[wi] = 0;
+    mod_warpNodes.clear();
 #endif
 }
 
@@ -3517,6 +3526,11 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_halftoneShape == s.mod_halftoneShape
            && mod_halftoneDensity == s.mod_halftoneDensity
            && mod_halftoneSeed == s.mod_halftoneSeed
+           && mod_ledCols == s.mod_ledCols
+           && mod_ledRows == s.mod_ledRows
+           && mod_ledSize == s.mod_ledSize
+           && mod_ledShape == s.mod_ledShape
+           && mod_ledGlow == s.mod_ledGlow
            && mod_dissolveSeed == s.mod_dissolveSeed
            && mod_dissolveSize == s.mod_dissolveSize
            && mod_assembleAmount == s.mod_assembleAmount
@@ -3561,6 +3575,11 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_pinX[2] == s.mod_pinX[2] && mod_pinX[3] == s.mod_pinX[3]
            && mod_pinY[0] == s.mod_pinY[0] && mod_pinY[1] == s.mod_pinY[1]
            && mod_pinY[2] == s.mod_pinY[2] && mod_pinY[3] == s.mod_pinY[3]
+           && mod_warpEnabled == s.mod_warpEnabled
+           && mod_warpCols == s.mod_warpCols && mod_warpRows == s.mod_warpRows
+           && mod_warpRect[0] == s.mod_warpRect[0] && mod_warpRect[1] == s.mod_warpRect[1]
+           && mod_warpRect[2] == s.mod_warpRect[2] && mod_warpRect[3] == s.mod_warpRect[3]
+           && mod_warpNodes == s.mod_warpNodes
 #endif
            && IsFontStyleEqual(s));
 }
@@ -3682,6 +3701,11 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_halftoneShape = s.mod_halftoneShape;
     mod_halftoneDensity = s.mod_halftoneDensity;
     mod_halftoneSeed = s.mod_halftoneSeed;
+    mod_ledCols = s.mod_ledCols;
+    mod_ledRows = s.mod_ledRows;
+    mod_ledSize = s.mod_ledSize;
+    mod_ledShape = s.mod_ledShape;
+    mod_ledGlow = s.mod_ledGlow;
     mod_dissolveSeed = s.mod_dissolveSeed;
     mod_dissolveSize = s.mod_dissolveSize;
     mod_assembleAmount = s.mod_assembleAmount;
@@ -3723,6 +3747,11 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_bordBlur = s.mod_bordBlur;
     mod_pinEnabled = s.mod_pinEnabled;
     for(int pi = 0; pi < 4; pi++) { mod_pinX[pi] = s.mod_pinX[pi]; mod_pinY[pi] = s.mod_pinY[pi]; }
+    mod_warpEnabled = s.mod_warpEnabled;
+    mod_warpCols = s.mod_warpCols;
+    mod_warpRows = s.mod_warpRows;
+    for(int wi = 0; wi < 4; wi++) mod_warpRect[wi] = s.mod_warpRect[wi];
+    mod_warpNodes = s.mod_warpNodes;
     // font
     charSet = s.charSet;
     fontName = s.fontName;

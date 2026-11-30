@@ -174,6 +174,14 @@ JSON file) is enough; the editor never needs a matching update. Unknown or
 missing metadata should simply be ignored: the file and the export symbol
 are both optional, and `version` allows format evolution.
 
+### `\led(cols,rows[,size[,shape[,glow]]])` — LED lamp matrix
+
+Turns text into a traffic-light-style matrix of round or square lamp beads.
+`cols`/`rows` choose the horizontal and vertical bead counts across the event,
+`size` is the bead diameter in output pixels (0 = automatic), and the built-in
+halo can be tinted with `\glowc` or disabled with glow 0. This is a discrete
+bead reconstruction, distinct from `\crt` scanlines. `\led0` disables.
+
 ### Effect package (\glowc, \glowa, \iglow, \mblur, \bevel, \clipf)
 
 Optional companions to \glow plus four new effects; everything supports \t

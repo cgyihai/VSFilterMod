@@ -360,6 +360,11 @@ public:
     double      mod_halftoneShape;
     double      mod_halftoneDensity;
     double      mod_halftoneSeed;
+    double      mod_ledCols;
+    double      mod_ledRows;
+    double      mod_ledSize;
+    double      mod_ledShape;
+    double      mod_ledGlow;
     double      mod_assembleAmount;
     double      mod_assembleSeed;
     double      mod_assembleSize;
@@ -412,6 +417,12 @@ public:
     double mod_pinX[4], mod_pinY[4];
     // layout box of the owning line in screen eighths, written at paint time
     double mod_pinBbx, mod_pinBby, mod_pinBbw, mod_pinBbh;
+    // patch m054. mesh warp (tracking): reference rect + cols x rows grid, node
+    // positions in output pixels (row-major, 2 doubles per node)
+    bool mod_warpEnabled;
+    int mod_warpCols, mod_warpRows;
+    double mod_warpRect[4];
+    std::vector<double> mod_warpNodes;
 #endif
 
     STSStyle();

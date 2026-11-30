@@ -949,6 +949,237 @@ static void ModulateHalftoneCanvas(std::vector<unsigned int>& canvas, int w, int
     }
 }
 
+
+/* patch m055. LED matrix/lamp-bead reconstruction. The captured event is
+ * integrated over a cols x rows lattice spanning its ink box; every cell that
+ * carries enough coverage is redrawn as one round or square lamp bead. Bead
+ * brightness follows the cell coverage, while the hue is the opacity-weighted
+ * mean colour of that cell. A compact two-pass halo is drawn first and the hot
+ * bead cores over it, giving the traffic-light LED look without routing the
+ * effect through the continuous-tone \glow pipeline. */
+static int LedGridCount(double v)
+{
+    int n = (int)floor(v + 0.5);
+    if(v > 0 && n < 1) n = 1;
+    if(n < 0) n = 0;
+    if(n > 256) n = 256;
+    return n;
+}
+
+static double LedBeadSize(const CRect& bbox, int cols, int rows, double size)
+{
+    if(size > 0)
+    {
+        if(size < 0.5) return 0.5;
+        if(size > 128) return 128;
+        return size;
+    }
+    const double cw = (double)(bbox.right - bbox.left) / (cols > 0 ? cols : 1);
+    const double ch = (double)(bbox.bottom - bbox.top) / (rows > 0 ? rows : 1);
+    double autoSize = (cw < ch ? cw : ch) * 0.72;
+    if(autoSize < 1.0) autoSize = 1.0;
+    if(autoSize > 128.0) autoSize = 128.0;
+    return autoSize;
+}
+
+static double LedGlowRadius(double beadSize, double glow)
+{
+    if(glow < 0) return beadSize * 1.35; /* automatic built-in halo */
+    if(glow <= 0) return 0;
+    return glow > 128 ? 128 : glow;
+}
+
+static void ModulateLedCanvas(std::vector<unsigned int>& canvas, int w, int h,
+                              const CRect& bbox, int cols, int rows,
+                              double beadSize, int shape, double glowRadius,
+                              bool useGlowColor, COLORREF glowColor)
+{
+    if(bbox.IsRectEmpty() || cols <= 0 || rows <= 0 || beadSize <= 0) return;
+    const double bw = (double)(bbox.right - bbox.left);
+    const double bh = (double)(bbox.bottom - bbox.top);
+    if(bw <= 0 || bh <= 0) return;
+    const double cellW = bw / cols;
+    const double cellH = bh / rows;
+    if(cellW <= 0 || cellH <= 0) return;
+
+    const int pad = (int)ceil(beadSize * 0.5 + glowRadius + 2.0);
+    const int x0 = (std::max)(0, (int)bbox.left - pad);
+    const int x1 = (std::min)((int)w, (int)bbox.right + pad);
+    const int y0 = (std::max)(0, (int)bbox.top - pad);
+    const int y1 = (std::min)((int)h, (int)bbox.bottom + pad);
+    if(x1 <= x0 || y1 <= y0) return;
+
+    struct LedSample
+    {
+        LedSample() : sumA(0), sumB(0), sumG(0), sumR(0) {}
+        double sumA, sumB, sumG, sumR;
+    };
+    struct LedCell
+    {
+        LedCell() : bright(0), b(0), g(0), r(0) {}
+        double bright, b, g, r;
+    };
+    const size_t cellCount = (size_t)cols * rows;
+    std::vector<LedSample> sums(cellCount);
+
+    const int sx0 = (std::max)(0, (int)bbox.left);
+    const int sx1 = (std::min)((int)w, (int)bbox.right);
+    const int sy0 = (std::max)(0, (int)bbox.top);
+    const int sy1 = (std::min)((int)h, (int)bbox.bottom);
+    for(int y = sy0; y < sy1; y++)
+    {
+        int cj = (int)((y - bbox.top) * rows / bh);
+        if(cj < 0) cj = 0;
+        if(cj >= rows) cj = rows - 1;
+        for(int x = sx0; x < sx1; x++)
+        {
+            const unsigned int spx = canvas[(size_t)y * w + x];
+            const unsigned int op = 0xff - (spx >> 24);
+            if(!op) continue;
+            int ci = (int)((x - bbox.left) * cols / bw);
+            if(ci < 0) ci = 0;
+            if(ci >= cols) ci = cols - 1;
+            LedSample& cell = sums[(size_t)cj * cols + ci];
+            cell.sumA += op;
+            cell.sumB += spx & 0xff;
+            cell.sumG += (spx >> 8) & 0xff;
+            cell.sumR += (spx >> 16) & 0xff;
+        }
+    }
+
+    std::vector<LedCell> cells(cellCount);
+    std::vector<int> active;
+    const double cellArea = cellW * cellH;
+    for(size_t i = 0; i < cellCount; i++)
+    {
+        const LedSample& s = sums[i];
+        if(s.sumA <= 0) continue;
+        double cov = s.sumA / (cellArea * 255.0);
+        if(cov > 1) cov = 1;
+        if(cov < 0.015) continue; /* tiny slivers do not light a lamp */
+        LedCell out;
+        out.bright = sqrt(cov);
+        out.b = s.sumB * 255.0 / s.sumA;
+        out.g = s.sumG * 255.0 / s.sumA;
+        out.r = s.sumR * 255.0 / s.sumA;
+        if(out.b > 255) out.b = 255;
+        if(out.g > 255) out.g = 255;
+        if(out.r > 255) out.r = 255;
+        cells[i] = out;
+        active.push_back((int)i);
+    }
+
+    /* LED is a replacement reconstruction: clear the continuous-tone source in
+     * the whole affected region, then emit only beads and their halo. */
+    for(int y = y0; y < y1; y++)
+        for(int x = x0; x < x1; x++)
+            canvas[(size_t)y * w + x] = 0xff000000;
+
+    const auto emitPixel = [&](int x, int y, double opacity, double ub, double ug, double ur)
+    {
+        if(opacity <= 0) return;
+        if(opacity > 255) opacity = 255;
+        const unsigned int op = (unsigned int)(opacity + 0.5);
+        if(!op) return;
+        if(ub < 0) ub = 0; if(ub > 255) ub = 255;
+        if(ug < 0) ug = 0; if(ug > 255) ug = 255;
+        if(ur < 0) ur = 0; if(ur > 255) ur = 255;
+        const unsigned int pb = (unsigned int)(ub * op / 255.0 + 0.5);
+        const unsigned int pg = (unsigned int)(ug * op / 255.0 + 0.5);
+        const unsigned int pr = (unsigned int)(ur * op / 255.0 + 0.5);
+        const unsigned int spx = (pb > 255 ? 255 : pb)
+                               | ((pg > 255 ? 255 : pg) << 8)
+                               | ((pr > 255 ? 255 : pr) << 16)
+                               | ((0xff - op) << 24);
+        OverPixel(&canvas[(size_t)y * w], x, spx);
+    };
+
+    const double beadR = beadSize * 0.5;
+    const bool square = (shape == 1);
+
+    /* Pass 1: halo. It is deliberately simple and local: circular falloff from
+     * each lamp, normally in the lamp colour, optionally tinted by \glowc. */
+    if(glowRadius > 0)
+    {
+        const double totalR = beadR + glowRadius;
+        for(size_t ai = 0; ai < active.size(); ai++)
+        {
+            const int idx = active[ai];
+            const int ci = idx % cols;
+            const int cj = idx / cols;
+            const LedCell& cell = cells[(size_t)idx];
+            const double cx = bbox.left + (ci + 0.5) * cellW;
+            const double cy = bbox.top + (cj + 0.5) * cellH;
+            double hb = cell.b, hg = cell.g, hr = cell.r;
+            if(useGlowColor)
+            {
+                hr = glowColor & 0xff;
+                hg = (glowColor >> 8) & 0xff;
+                hb = (glowColor >> 16) & 0xff;
+            }
+            const int gx0 = (std::max)(x0, (int)floor(cx - totalR - 0.5));
+            const int gx1 = (std::min)(x1, (int)ceil(cx + totalR + 0.5));
+            const int gy0 = (std::max)(y0, (int)floor(cy - totalR - 0.5));
+            const int gy1 = (std::min)(y1, (int)ceil(cy + totalR + 0.5));
+            for(int y = gy0; y < gy1; y++)
+            {
+                const double dy = y + 0.5 - cy;
+                for(int x = gx0; x < gx1; x++)
+                {
+                    const double dx = x + 0.5 - cx;
+                    const double d = sqrt(dx * dx + dy * dy);
+                    if(d >= totalR) continue;
+                    const double t = d / totalR;
+                    const double fall = (1.0 - t) * (1.0 - t);
+                    emitPixel(x, y, cell.bright * fall * 132.0, hb, hg, hr);
+                }
+            }
+        }
+    }
+
+    /* Pass 2: hot lamp cores. A small white-hot centre component keeps the
+     * beads looking like emitted light rather than flat halftone ink. */
+    for(size_t ai = 0; ai < active.size(); ai++)
+    {
+        const int idx = active[ai];
+        const int ci = idx % cols;
+        const int cj = idx / cols;
+        const LedCell& cell = cells[(size_t)idx];
+        const double cx = bbox.left + (ci + 0.5) * cellW;
+        const double cy = bbox.top + (cj + 0.5) * cellH;
+        const int bx0 = (std::max)(x0, (int)floor(cx - beadR - 0.5));
+        const int bx1 = (std::min)(x1, (int)ceil(cx + beadR + 0.5));
+        const int by0 = (std::max)(y0, (int)floor(cy - beadR - 0.5));
+        const int by1 = (std::min)(y1, (int)ceil(cy + beadR + 0.5));
+        for(int y = by0; y < by1; y++)
+        {
+            const double dy = y + 0.5 - cy;
+            const double ady = dy < 0 ? -dy : dy;
+            for(int x = bx0; x < bx1; x++)
+            {
+                const double dx = x + 0.5 - cx;
+                const double adx = dx < 0 ? -dx : dx;
+                const double dist = square ? (adx > ady ? adx : ady) : sqrt(dx * dx + dy * dy);
+                const double edge = beadR - dist;
+                double covf = edge + 0.5;
+                if(covf <= 0) continue;
+                if(covf > 1) covf = 1;
+                double centreT = beadR > 0 ? dist / beadR : 1.0;
+                if(centreT > 1) centreT = 1;
+                double hot = 1.0 - centreT;
+                hot *= hot;
+                const double intensity = cell.bright * (0.72 + 0.28 * (1.0 - centreT));
+                const double white = cell.bright * 0.30 * hot;
+                const double ub = cell.b * intensity + 255.0 * white;
+                const double ug = cell.g * intensity + 255.0 * white;
+                const double ur = cell.r * intensity + 255.0 * white;
+                const double opacity = 255.0 * covf * (0.65 + 0.35 * cell.bright);
+                emitPixel(x, y, opacity, ub, ug, ur);
+            }
+        }
+    }
+}
+
 /* patch m048. \tex: procedural texture inside the ink. type 0 rock (two-octave
  * value noise mottling), 1 bark (elongated streaks along angle), 2 seal
  * (blotchy ink density with dropout holes). density 0-100 scales modulation
@@ -2283,6 +2514,46 @@ void CWord::Paint(CPoint p, CPoint org)
             }
         }
     #endif
+#ifdef _VSMOD // patch m054. mesh warp
+        /* Piecewise-bilinear mesh warp in screen space (64ths of a pixel, same
+         * lifting as the corner pin above). Inside the grid every point is carried
+         * by its cell; outside it follows the nearest border point rigidly so text
+         * poking out of the mesh does not tear. */
+        if(m_style.mod_warpEnabled && m_style.mod_warpCols >= 2 && m_style.mod_warpRows >= 2
+           && m_style.mod_warpNodes.size() >= (size_t)(2 * m_style.mod_warpCols * m_style.mod_warpRows))
+        {
+            const int wc = m_style.mod_warpCols, wr = m_style.mod_warpRows;
+            const double rx0 = m_style.mod_warpRect[0] * 64.0, ry0 = m_style.mod_warpRect[1] * 64.0;
+            const double cw = (m_style.mod_warpRect[2] * 64.0 - rx0) / (wc - 1);
+            const double ch = (m_style.mod_warpRect[3] * 64.0 - ry0) / (wr - 1);
+            const double px64 = p.x * 8.0;
+            const double py64 = p.y * 8.0;
+            const double* nd = &m_style.mod_warpNodes[0];
+            for(size_t i = 0; i < mPathPoints; i++)
+            {
+                const double sx = mpPathPoints[i].x + px64;
+                const double sy = mpPathPoints[i].y + py64;
+                double u = (sx - rx0) / cw, v = (sy - ry0) / ch;
+                const double cu = u < 0 ? 0 : (u > wc - 1 ? wc - 1 : u);
+                const double cv = v < 0 ? 0 : (v > wr - 1 ? wr - 1 : v);
+                int ci = (int)floor(cu), cj = (int)floor(cv);
+                if(ci > wc - 2) ci = wc - 2;
+                if(cj > wr - 2) cj = wr - 2;
+                const double fu = cu - ci, fv = cv - cj;
+                const double* n00 = nd + 2 * (cj * wc + ci);
+                const double* n10 = n00 + 2;
+                const double* n01 = n00 + 2 * wc;
+                const double* n11 = n01 + 2;
+                const double mx = (1 - fv) * ((1 - fu) * n00[0] + fu * n10[0]) + fv * ((1 - fu) * n01[0] + fu * n11[0]);
+                const double my = (1 - fv) * ((1 - fu) * n00[1] + fu * n10[1]) + fv * ((1 - fu) * n01[1] + fu * n11[1]);
+                const double wx = mx * 64.0 + (sx - (rx0 + cu * cw));
+                const double wy = my * 64.0 + (sy - (ry0 + cv * ch));
+                mpPathPoints[i].x = (int)floor(wx - px64 + 0.5);
+                mpPathPoints[i].y = (int)floor(wy - py64 + 0.5);
+            }
+        }
+#endif
+
 
         if(!ScanConvert()) return;
 
@@ -3918,6 +4189,11 @@ CSubtitle::CSubtitle()
     m_halftoneShape = 0;
     m_halftoneDensity = 100;
     m_halftoneSeed = 0;
+    m_ledCols = 0;
+    m_ledRows = 0;
+    m_ledSize = 0;
+    m_ledShape = 0;
+    m_ledGlow = -1;
     m_assembleAmount = 0;
     m_assembleSeed = 0;
     m_assembleSize = 16;
@@ -5134,6 +5410,18 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         else if(!cmd.Find(L"jitter"))
             ;
 #endif
+        else if(!cmd.Find(L"led"))
+        {
+            if(cmd.GetLength() > 3)
+            {
+                const WCHAR suffixStart = cmd[3];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '-' || suffixStart == '+' || suffixStart == '.')
+                {
+                    params.Add(cmd.Mid(3));
+                    cmd = cmd.Left(3);
+                }
+            }
+        }
         else if(!cmd.Find(L"kk"))
             ;
         else if(!cmd.Find(L"kt") || !cmd.Find(L"kf") || !cmd.Find(L"ko"))
@@ -6296,6 +6584,50 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
         }
 #endif
+#ifdef _VSMOD // patch m054. mesh warp
+        /* \warp(x0,y0,x1,y1,cols,rows,nx1,ny1,...): piecewise-bilinear mesh warp for
+         * non-rigid tracking (cloth / skin). The reference rect (output pixels) is
+         * covered by a regular cols x rows grid; the nodes (row-major, output pixels)
+         * say where each grid point sits in this frame. Text is laid out normally and
+         * every outline point is carried by the cell it falls in. \warp0 disables. */
+        else if(cmd == L"warp")
+        {
+            if(params.GetCount() >= 6)
+            {
+                const double wx0 = vsfm::WcsToD(params[0], NULL), wy0 = vsfm::WcsToD(params[1], NULL);
+                const double wx1 = vsfm::WcsToD(params[2], NULL), wy1 = vsfm::WcsToD(params[3], NULL);
+                const int wc = (int)vsfm::WcsToD(params[4], NULL), wr = (int)vsfm::WcsToD(params[5], NULL);
+                if(wc >= 2 && wr >= 2 && wc <= 64 && wr <= 64 && wx1 > wx0 && wy1 > wy0
+                   && (int)params.GetCount() >= 6 + 2 * wc * wr)
+                {
+                    style.mod_warpRect[0] = wx0; style.mod_warpRect[1] = wy0;
+                    style.mod_warpRect[2] = wx1; style.mod_warpRect[3] = wy1;
+                    style.mod_warpCols = wc;
+                    style.mod_warpRows = wr;
+                    style.mod_warpNodes.resize((size_t)(2 * wc * wr));
+                    for(int wi = 0; wi < 2 * wc * wr; wi++)
+                    {
+                        double v = vsfm::WcsToD(params[6 + wi], NULL);
+                        style.mod_warpNodes[wi] = v > 32767 ? 32767 : v < -32767 ? -32767 : v;
+                    }
+                    style.mod_warpEnabled = true;
+                }
+            }
+            else if(params.GetCount() == 1)
+            {
+                if(vsfm::WcsToD(params[0], NULL) == 0)
+                    style.mod_warpEnabled = false;
+            }
+            else
+            {
+                style.mod_warpEnabled = org.mod_warpEnabled;
+                style.mod_warpCols = org.mod_warpCols;
+                style.mod_warpRows = org.mod_warpRows;
+                for(int wi = 0; wi < 4; wi++) style.mod_warpRect[wi] = org.mod_warpRect[wi];
+                style.mod_warpNodes = org.mod_warpNodes;
+            }
+        }
+#endif
 #ifdef _VSMOD // patch m020. echo
         /* \echo(count,dx,dy[,falloff]): motion-trail copies of the whole event.
          * dx/dy are per-copy offsets in output pixels, falloff the per-step
@@ -6622,6 +6954,55 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 sub->m_halftoneShape = style.mod_halftoneShape;
                 sub->m_halftoneDensity = style.mod_halftoneDensity;
                 sub->m_halftoneSeed = style.mod_halftoneSeed;
+            }
+#endif
+        }
+        else if(cmd == L"led")
+        {
+#ifdef _VSMOD // patch m055. LED matrix
+            /* \led(cols,rows[,size[,shape[,glow]]]): reconstruct the event as
+             * a lamp-bead matrix. cols/rows are the horizontal/vertical bead
+             * counts across the event ink box; size is bead diameter in output
+             * pixels (0/omitted = auto from cell pitch); shape 0 round / 1
+             * square; glow is halo radius px (-1/omitted = auto, 0 off).
+             * \led0 disables. Numeric parameters are \t-animatable. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_ledCols = 32;
+                style.mod_ledRows = 16;
+                style.mod_ledSize = 0;
+                style.mod_ledShape = 0;
+                style.mod_ledGlow = -1;
+            }
+            else
+            {
+                const double nc = vsfm::WcsToD(params[0], NULL);
+                const double nr = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 16.0;
+                const double ns = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 0.0;
+                const double nh = params.GetCount() > 3 ? vsfm::WcsToD(params[3], NULL) : 0.0;
+                const double ng = params.GetCount() > 4 ? vsfm::WcsToD(params[4], NULL) : -1.0;
+                style.mod_ledCols = CalcAnimation(nc, style.mod_ledCols, fAnimate);
+                style.mod_ledRows = CalcAnimation(nr, style.mod_ledRows, fAnimate);
+                style.mod_ledSize = CalcAnimation(ns, style.mod_ledSize, fAnimate);
+                style.mod_ledShape = nh;
+                style.mod_ledGlow = CalcAnimation(ng, style.mod_ledGlow, fAnimate);
+                if(style.mod_ledCols <= 0 || style.mod_ledRows <= 0)
+                {
+                    style.mod_ledCols = 0;
+                    style.mod_ledRows = 0;
+                }
+                if(style.mod_ledShape < 0) style.mod_ledShape = 0;
+                if(style.mod_ledShape > 1) style.mod_ledShape = 1;
+            }
+            if(sub)
+            {
+                sub->m_ledCols = style.mod_ledCols;
+                sub->m_ledRows = style.mod_ledRows;
+                sub->m_ledSize = style.mod_ledSize;
+                sub->m_ledShape = style.mod_ledShape;
+                sub->m_ledGlow = style.mod_ledGlow;
+                if(fAnimate)
+                    sub->m_fAnimated = true;
             }
 #endif
         }
@@ -8046,7 +8427,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0))
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0) || (s->m_ledCols > 0 && s->m_ledRows > 0))
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -8913,7 +9294,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0)) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0) || (s->m_ledCols > 0 && s->m_ledRows > 0)) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -8936,6 +9317,50 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                                        s->m_halftoneSize, s->m_halftoneAngle,
                                        (int)(s->m_halftoneShape + 0.5), s->m_halftoneDensity,
                                        s->m_halftoneSeed);
+            }
+            if(s->m_ledCols > 0 && s->m_ledRows > 0)
+            {
+                /* patch m055. LED matrix reconstruction. The lattice spans the
+                 * original captured box; only after the replacement has been
+                 * written do we inflate the composite box for bead radius+halo. */
+                const int ledCols = LedGridCount(s->m_ledCols);
+                const int ledRows = LedGridCount(s->m_ledRows);
+                if(ledCols > 0 && ledRows > 0)
+                {
+                    bool ledUseGlowColor = false;
+                    COLORREF ledGlowColor = 0;
+                    POSITION ledlinepos = s->GetHeadPosition();
+                    while(ledlinepos && !ledUseGlowColor)
+                    {
+                        CLine* l = s->GetNext(ledlinepos);
+                        POSITION ledwordpos = l->GetHeadPosition();
+                        while(ledwordpos)
+                        {
+                            const CWord* w = l->GetNext(ledwordpos);
+                            if(w->m_style.mod_glowColorOverride)
+                            {
+                                ledUseGlowColor = true;
+                                ledGlowColor = w->m_style.mod_glowColor;
+                                break;
+                            }
+                        }
+                    }
+                    const double ledSize = LedBeadSize(localBBox, ledCols, ledRows, s->m_ledSize);
+                    const double ledGlow = LedGlowRadius(ledSize, s->m_ledGlow);
+                    ModulateLedCanvas(evtPixels, spd.w, spd.h, localBBox,
+                                      ledCols, ledRows, ledSize,
+                                      (int)(s->m_ledShape + 0.5), ledGlow,
+                                      ledUseGlowColor, ledGlowColor);
+                    const int lpad = (int)ceil(ledSize * 0.5 + ledGlow + 2.0);
+                    localBBox.left -= lpad;
+                    localBBox.top -= lpad;
+                    localBBox.right += lpad;
+                    localBBox.bottom += lpad;
+                    if(localBBox.left < 0) localBBox.left = 0;
+                    if(localBBox.top < 0) localBBox.top = 0;
+                    if(localBBox.right > spd.w) localBBox.right = spd.w;
+                    if(localBBox.bottom > spd.h) localBBox.bottom = spd.h;
+                }
             }
             /* patch m051 bbox inflation: bleed/smoke push ink beyond the
              * original ink box — the composite rect must cover the spread

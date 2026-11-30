@@ -669,3 +669,16 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
   `\t` 分支自动 m_fAnimated=true 逐帧重解析；内在动画（ripple/fur/glitch/kk）
   在合成器/绘制层消费时间，本就逐帧正确——真正缺口只有缺 CalcAnimation 的标签。
 
+
+## patch m054/m055: mesh warp + LED 灯珠矩阵（v1.44.0 / Windows v2.45.0.0）
+
+- `\warp(x0,y0,x1,y1,cols,rows,nodes...)`：用户工作区补丁两树对齐验证；参考矩形输出像素、
+  行优先节点网格、网格内双线性搬运、网格外刚性跟随最近边界。tests/warp.py 覆盖恒等/平移/缩放/界外。
+- `\led(cols,rows[,size[,shape[,glow]]])`：事件捕获画布重构为离散灯珠，和 CRT 扫描线完全不同。
+  cols/rows 是跨事件 bbox 的横竖灯珠数；size 直径 px（0 自动）；shape 0圆/1方；glow 半径
+  （-1 自动/0 关闭），`\glowc` 染光晕。`\led0` 位精确关闭。
+- LED 采样数学：内部像素低字节是蓝、bit16 是红且 RGB 已预乘；单元格平均色必须
+  `sum(channel)*255/sum(opacity)`，覆盖率是 `sum(opacity)/(cellW*cellH*255)`。漏乘 255 会把灯珠压黑。
+- LED 是替换重构：先积分采样并缓存每格颜色/亮度，再清空原连续墨迹区，先画光晕再画热核。
+  bbox 必须在调制后按 beadRadius+glowRadius+2 膨胀，否则光晕被合成裁剪（m051 同类教训）。
+- BDN PNG 是 RGBA 字节序；内部帧是 BGRA。LED 测试断言 low-alpha 外环颜色可验证 `\glowc` 染色。

@@ -664,7 +664,7 @@ tendril edges that thin with distance.
 
 ### \smoke — Smoke Dissipate/Gather 🆕
 
-Text breaks up and drifts downwind like smoke; animating amount with `	`
+Text breaks up and drifts downwind like smoke; animating amount with `\t`
 rising dissipates, falling gathers. The wind constraint is the angle.
 
 | Parameter | Default | Description |
@@ -677,8 +677,8 @@ rising dissipates, falling gathers. The wind constraint is the angle.
 
 ```
 {\smoke(50,90,30)}Smoke       ← half dissolved, drifting down
-{\smoke(0)	(\smoke(100))}   ← full dissipation animation
-{\smoke(100)	(\smoke(0))}   ← gathering from smoke
+{\smoke(0)\t(\smoke(100))}   ← full dissipation animation
+{\smoke(100)\t(\smoke(0))}   ← gathering from smoke
 ```
 
 ### \halftone — Print Halftone 🆕
@@ -718,4 +718,25 @@ while anti-aliased edges break into shrinking dots.
 {\ishad(70,135,6,3)}Hello      ← inner shadow
 ```
 
-### 	ex — procedural texture 🆕
+### \led — LED lamp-bead matrix 🆕
+
+Reconstructs the event as discrete lamp beads, unlike `\crt` scanline modulation.
+The captured ink is integrated over a cols×rows lattice spanning the event box;
+each sufficiently covered cell lights one bead. Bead brightness follows the cell
+coverage and its hue follows the local ink. A compact halo is built in.
+
+| Parameter | Default | Description |
+|---|---|---|
+| cols | 32 | horizontal bead count across the event |
+| rows | 16 | vertical bead count across the event |
+| size | 0 (auto) | bead diameter px; smaller than the pitch leaves black gaps |
+| shape | 0 | 0 round, 1 square |
+| glow | -1 (auto) | built-in halo radius px; 0 disables it; `\glowc` tints it |
+
+```
+{\led(32,16,5,0)}LED       ← round beads, automatic halo
+{\led(48,12,4,1)}LED       ← square beads, denser horizontally
+{\led(24,16,4,0,0)}LED     ← halo disabled
+{\led(24,16,4,0)\t(\led(24,16,8,0))}  ← animate bead size
+{\led0}LED                 ← disable (bit-exact normal text)
+```

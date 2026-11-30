@@ -2,17 +2,26 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.44.0
+
+- **`\led(cols,rows[,size[,shape[,glow]]])` LED lamp-bead matrix** — independent horizontal/vertical bead counts, round/square beads, configurable diameter and built-in halo tintable by `\glowc`
+- **`\warp(x0,y0,x1,y1,cols,rows,nodes...)` mesh warp** — piecewise-bilinear grid warp validated and integrated from the workspace patch
+
+## v1.43.0
+
+- Removed `\tex`, `\glass`, `\erase` and `\write` per user testing; preserved the shared per-character splitting infrastructure used by arc/wave/kk/flip/cfade
+
 ## v1.42.0
 
 - **vertical `\write` geometry fix** — line ascent/descent are pixel units vs the eighth-pixel pen position; the vertical wipe was off by 8x. **Demo.ass** extended to 59 events showcasing every effect tag
 
 ## v1.41.0
 
-- **`\inkbleed(amount,dir,size,speed,seed)` watercolor ink bleed** — noise-channel tendril diffusion; **`\smoke(amount,angle,speed,turb,seed)` smoke dissipate/gather** — wind-driven breakup+drift, `	` amount direction picks dissipate vs gather
+- **`\inkbleed(amount,dir,size,speed,seed)` watercolor ink bleed** — noise-channel tendril diffusion; **`\smoke(amount,angle,speed,turb,seed)` smoke dissipate/gather** — wind-driven breakup+drift, `\t` amount direction picks dissipate vs gather
 
 ## v1.39.0
 
-- **`evel` angle/tint extension + `\ishad` inner shadow + `\glass` material** — directional lighting, highlight/shadow colors, softness control
+- **`\bevel` angle/tint extension + `\ishad` inner shadow + `\glass` material** — directional lighting, highlight/shadow colors, softness control
 
 ## v1.38.0
 
