@@ -718,6 +718,48 @@ while anti-aliased edges break into shrinking dots.
 {\ishad(70,135,6,3)}Hello      ← inner shadow
 ```
 
+### \contour — Nested contour lines 🆕
+
+Reconstructs text as repeated contour lines following the outer silhouette.
+Enclosed counters are treated as part of the silhouette, so O/0 becomes true
+nested rings; interior reconstructed rings use the primary colour. The maximum
+number of visible lines is geometrically limited by the glyph thickness.
+
+| Parameter | Default | Description |
+|---|---|---|
+| width | 2 | line thickness px (0 disables; `\contour0` shorthand) |
+| gap | 2 | transparent spacing between lines px |
+| count | 4 | number of contour lines; 0 = unlimited |
+
+```
+{\contour(3,3,5)}2024       ← nested contour-line digits
+{\contour(2,1,0)}TEXT       ← dense unlimited contours
+{\contour(1,2,2)\t(\contour(4,2,2))}  ← animate line thickness
+{\contour0}TEXT             ← disable (bit-exact normal text)
+```
+
+### \stripe — Parallel stripe fill 🆕
+
+Fills the text silhouette with repeated parallel lines. Angle 0 makes
+horizontal lines, 90 vertical lines, 45 diagonal lines. Count can limit the
+number of centred stripes; mode selects transparent gaps or a solid
+secondary-colour base for the classic two-colour striped-letter look.
+
+| Parameter | Default | Description |
+|---|---|---|
+| width | 4 | stripe thickness px (0 disables; `\stripe0` shorthand) |
+| gap | 4 | spacing between stripes px |
+| angle | 45 | stripe direction degrees (0 horizontal, 90 vertical) |
+| count | 0 | centred stripe count; 0 = unlimited |
+| mode | 1 | 0 transparent gaps, 1 fill gaps with the secondary colour `\2c` |
+
+```
+{\stripe(5,4,45,0,1)\2c&H000000&}LINE   ← yellow stripes on black base if primary is yellow
+{\stripe(6,6,0,0,0)}LINE                ← horizontal transparent-cut stripes
+{\stripe(4,6,90,3,0)}LINE               ← three centred vertical stripes
+{\stripe0}LINE                          ← disable (bit-exact normal text)
+```
+
 ### \led — LED lamp-bead matrix 🆕
 
 Reconstructs the event as discrete lamp beads, unlike `\crt` scanline modulation.

@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md) | **简体中文** | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.45.0
+
+- **`\contour(width[,gap[,count]])` 循环轮廓线条**——沿外轮廓距离场重建，粗细/间距/数量可调；字洞形成真正嵌套线条
+- **`\stripe(width[,gap[,angle[,count[,mode]]]])` 平行线排列填充**——粗细/间距/方向/居中数量可调；支持透明间隙或副色双色垫底
+
 ## v1.44.0
 
 - **`\led(cols,rows[,size[,shape[,glow]]])` LED 灯珠矩阵**——横竖灯珠数量独立、圆/方灯珠、直径可调，自带可被 `\glowc` 染色的光晕

@@ -950,6 +950,313 @@ static void ModulateHalftoneCanvas(std::vector<unsigned int>& canvas, int w, int
 }
 
 
+/* patch m056. \contour: repeated inward contour-line reconstruction. The
+ * captured event silhouette is converted to an exact Euclidean distance field
+ * (distance to the nearest transparent pixel), then only periodic depth bands
+ * are kept. This produces nested lines that follow the outer contour and any
+ * interior holes of the glyph. width/gap are output pixels; count is the
+ * number of visible bands (0 = unlimited). */
+static void ContourEdt1D(std::vector<double>& f, std::vector<double>& d,
+                         std::vector<int>& v, std::vector<double>& z, int n)
+{
+    const double INF = 1.0e20;
+    int k = 0;
+    v[0] = 0;
+    z[0] = -INF;
+    z[1] = INF;
+    for(int q = 1; q < n; q++)
+    {
+        double s;
+        for(;;)
+        {
+            const int vk = v[k];
+            const double numerator = (f[q] + (double)q * q) - (f[vk] + (double)vk * vk);
+            s = numerator / (2.0 * q - 2.0 * vk);
+            if(s > z[k]) break;
+            k--;
+        }
+        k++;
+        v[k] = q;
+        z[k] = s;
+        z[k + 1] = INF;
+    }
+    k = 0;
+    for(int q = 0; q < n; q++)
+    {
+        while(z[k + 1] < q) k++;
+        const double dq = (double)q - v[k];
+        d[q] = dq * dq + f[v[k]];
+    }
+}
+
+static void ScaleCanvasPixel(unsigned int& px, double keep)
+{
+    if(keep >= 1.0) return;
+    if(keep <= 0.0)
+    {
+        px = 0xff000000;
+        return;
+    }
+    const int k255 = (int)(keep * 255.0 + 0.5);
+    if(k255 <= 0)
+    {
+        px = 0xff000000;
+        return;
+    }
+    if(k255 >= 255) return;
+    const unsigned int opacity = 0xff - (px >> 24);
+    const unsigned int so = opacity * k255 / 255;
+    const unsigned int sb = (px & 0xff) * k255 / 255;
+    const unsigned int sg = ((px >> 8) & 0xff) * k255 / 255;
+    const unsigned int sr = ((px >> 16) & 0xff) * k255 / 255;
+    px = ((0xff - so) << 24) | (sr << 16) | (sg << 8) | sb;
+}
+
+static double LineBandCoverage(double pos, double width)
+{
+    /* Linear one-pixel coverage ramp at both ideal band edges. */
+    const double c0 = pos + 0.5;
+    const double c1 = width - pos + 0.5;
+    double keep = c0 < c1 ? c0 : c1;
+    if(keep < 0) keep = 0;
+    if(keep > 1) keep = 1;
+    return keep;
+}
+
+static void ModulateContourCanvas(std::vector<unsigned int>& canvas, int w, int h,
+                                  const CRect& bbox, double width, double gap,
+                                  int count, COLORREF primary, BYTE primaryAlpha)
+{
+    if(bbox.IsRectEmpty() || width <= 0) return;
+    if(width > 64) width = 64;
+    if(gap < 0) gap = 0;
+    if(gap > 64) gap = 64;
+    if(count < 0) count = 0;
+    if(count > 256) count = 256;
+    const double pitch = width + gap;
+    if(pitch <= 0) return;
+
+    /* Include a transparent margin so edge pixels measure their distance to
+     * the exterior correctly even when the ink box is tight. Two pixels makes
+     * the exterior flood fill robust around diagonal anti-aliased corners. */
+    const int x0 = (std::max)(0, (int)bbox.left - 2);
+    const int x1 = (std::min)((int)w, (int)bbox.right + 2);
+    const int y0 = (std::max)(0, (int)bbox.top - 2);
+    const int y1 = (std::min)((int)h, (int)bbox.bottom + 2);
+    const int rw = x1 - x0, rh = y1 - y0;
+    if(rw <= 0 || rh <= 0) return;
+    const size_t npix = (size_t)rw * rh;
+
+    /* Treat enclosed counters as part of the outer silhouette. Flood-fill the
+     * transparent exterior from the region border; transparent pixels left
+     * unreachable are holes. This is what turns O/0 into true nested contour
+     * rings instead of independent inner- and outer-edge outlines. */
+    std::vector<unsigned char> solid(npix), outside(npix, 0), filled(npix, 0);
+    std::vector<int> stack;
+    for(int y = 0; y < rh; y++)
+    {
+        for(int x = 0; x < rw; x++)
+        {
+            const size_t idx = (size_t)y * rw + x;
+            const unsigned int px = canvas[(size_t)(y0 + y) * w + x0 + x];
+            solid[idx] = (px >> 24) != 0xff;
+        }
+    }
+    const auto seedOutside = [&](int x, int y)
+    {
+        const size_t idx = (size_t)y * rw + x;
+        if(!solid[idx] && !outside[idx])
+        {
+            outside[idx] = 1;
+            stack.push_back((int)idx);
+        }
+    };
+    for(int x = 0; x < rw; x++)
+    {
+        seedOutside(x, 0);
+        seedOutside(x, rh - 1);
+    }
+    for(int y = 0; y < rh; y++)
+    {
+        seedOutside(0, y);
+        seedOutside(rw - 1, y);
+    }
+    while(!stack.empty())
+    {
+        const int idx = stack.back();
+        stack.pop_back();
+        const int x = idx % rw;
+        const int y = idx / rw;
+        if(x > 0) seedOutside(x - 1, y);
+        if(x + 1 < rw) seedOutside(x + 1, y);
+        if(y > 0) seedOutside(x, y - 1);
+        if(y + 1 < rh) seedOutside(x, y + 1);
+    }
+    for(size_t i = 0; i < npix; i++)
+        filled[i] = solid[i] || !outside[i];
+
+    const double BIGDIST = 1.0e10;
+    std::vector<double> dt(npix, 0.0);
+    const int maxn = rw > rh ? rw : rh;
+    std::vector<double> f((size_t)maxn), d((size_t)maxn), z((size_t)maxn + 1);
+    std::vector<int> v((size_t)maxn);
+
+    /* Exact squared Euclidean distance transform, first down columns then
+     * across rows (Felzenszwalb/Huttenlocher decomposition). */
+    for(int x = 0; x < rw; x++)
+    {
+        for(int y = 0; y < rh; y++)
+            f[y] = filled[(size_t)y * rw + x] ? BIGDIST : 0.0;
+        ContourEdt1D(f, d, v, z, rh);
+        for(int y = 0; y < rh; y++)
+            dt[(size_t)y * rw + x] = d[y];
+    }
+    for(int y = 0; y < rh; y++)
+    {
+        for(int x = 0; x < rw; x++)
+            f[x] = dt[(size_t)y * rw + x];
+        ContourEdt1D(f, d, v, z, rw);
+        for(int x = 0; x < rw; x++)
+            dt[(size_t)y * rw + x] = d[x];
+    }
+
+    const int baseR = primary & 0xff;
+    const int baseG = (primary >> 8) & 0xff;
+    const int baseB = (primary >> 16) & 0xff;
+    const int baseOpacity = 0xff - (int)primaryAlpha;
+
+    for(int y = 0; y < rh; y++)
+    {
+        for(int x = 0; x < rw; x++)
+        {
+            const size_t idx = (size_t)y * rw + x;
+            unsigned int& px = canvas[(size_t)(y0 + y) * w + x0 + x];
+            if(!filled[idx])
+            {
+                if((px >> 24) != 0xff) px = 0xff000000;
+                continue;
+            }
+            double depth = sqrt(dt[idx]) - 0.5;
+            if(depth < 0) depth = 0;
+            const double ringf = floor(depth / pitch);
+            const int ring = (int)ringf;
+            double keep = 0;
+            if(count == 0 || ring < count)
+            {
+                const double pos = depth - ringf * pitch;
+                if(pos <= width + 0.5)
+                    keep = LineBandCoverage(pos, width);
+            }
+            const unsigned int opacity = 0xff - (px >> 24);
+            if(opacity)
+            {
+                ScaleCanvasPixel(px, keep);
+                continue;
+            }
+            /* Hole/counter pixels have no source ink to scale. Reconstruct
+             * them in the primary colour so interior nested rings are visible. */
+            if(keep <= 0 || baseOpacity <= 0) continue;
+            const int op = (int)(baseOpacity * keep + 0.5);
+            if(op <= 0) continue;
+            const unsigned int pb = (unsigned int)(baseB * op / 255);
+            const unsigned int pg = (unsigned int)(baseG * op / 255);
+            const unsigned int pr = (unsigned int)(baseR * op / 255);
+            px = ((0xff - (unsigned int)op) << 24) | (pr << 16) | (pg << 8) | pb;
+        }
+    }
+}
+
+/* patch m056. \stripe: parallel-line fill clipped by the event silhouette.
+ * width/gap are output pixels, angle is the line direction in degrees (0
+ * horizontal, 90 vertical), count limits the number of centred stripes
+ * (0 = unlimited). mode 0 cuts transparent gaps; mode 1 keeps the silhouette
+ * opaque and paints the gaps in the secondary colour, matching the classic
+ * two-colour striped-sign lettering look. */
+static void ModulateStripeCanvas(std::vector<unsigned int>& canvas, int w, int h,
+                                 const CRect& bbox, double width, double gap,
+                                 double angle, int count, int mode,
+                                 COLORREF secondary)
+{
+    if(bbox.IsRectEmpty() || width <= 0) return;
+    if(width > 128) width = 128;
+    if(gap < 0) gap = 0;
+    if(gap > 128) gap = 128;
+    if(count < 0) count = 0;
+    if(count > 256) count = 256;
+    const double pitch = width + gap;
+    if(pitch <= 0) return;
+
+    const int top = (std::max)(0, (int)bbox.top);
+    const int bottom = (std::min)((int)h, (int)bbox.bottom);
+    const int left = (std::max)(0, (int)bbox.left);
+    const int right = (std::min)((int)w, (int)bbox.right);
+    if(left >= right || top >= bottom) return;
+
+    const double rad = angle * 3.14159265358979323846 / 180.0;
+    /* u is the line direction; n is the normal across which stripes repeat. */
+    const double ux = vsfm::DetCos(rad), uy = vsfm::DetSin(rad);
+    const double nx = -uy, ny = ux;
+    const double pc = (bbox.left + bbox.right) * 0.5 * nx
+                    + (bbox.top + bbox.bottom) * 0.5 * ny;
+    const int secR = secondary & 0xff;
+    const int secG = (secondary >> 8) & 0xff;
+    const int secB = (secondary >> 16) & 0xff;
+
+    for(int y = top; y < bottom; y++)
+    {
+        for(int x = left; x < right; x++)
+        {
+            unsigned int& px = canvas[(size_t)y * w + x];
+            const unsigned int opacity = 0xff - (px >> 24);
+            if(!opacity) continue;
+            const double q = x * nx + y * ny - pc;
+            double pos = 0;
+            bool valid = true;
+            if(count > 0)
+            {
+                const double start = -0.5 * (count - 1) * pitch;
+                const double rel = q - start + width * 0.5;
+                const double indexf = floor(rel / pitch);
+                const int index = (int)indexf;
+                if(index < 0 || index >= count) valid = false;
+                else pos = rel - indexf * pitch;
+            }
+            else
+            {
+                const double rel = q + width * 0.5;
+                const double indexf = floor(rel / pitch);
+                pos = rel - indexf * pitch;
+            }
+            double keep = 0;
+            if(valid && pos <= width + 0.5)
+                keep = LineBandCoverage(pos, width);
+
+            if(mode == 0)
+            {
+                ScaleCanvasPixel(px, keep);
+                continue;
+            }
+            if(keep >= 1.0) continue;
+            /* Two-colour mode: keep silhouette alpha unchanged and interpolate
+             * premultiplied rgb between the secondary base (keep 0) and the
+             * original stripe colour (keep 1). */
+            const int tb = secB * opacity / 255;
+            const int tg = secG * opacity / 255;
+            const int tr = secR * opacity / 255;
+            const int b0 = (int)(px & 0xff);
+            const int g0 = (int)((px >> 8) & 0xff);
+            const int r0 = (int)((px >> 16) & 0xff);
+            int bn = (int)(tb + (b0 - tb) * keep + 0.5);
+            int gn = (int)(tg + (g0 - tg) * keep + 0.5);
+            int rn = (int)(tr + (r0 - tr) * keep + 0.5);
+            if(bn < 0) bn = 0; if(bn > 255) bn = 255;
+            if(gn < 0) gn = 0; if(gn > 255) gn = 255;
+            if(rn < 0) rn = 0; if(rn > 255) rn = 255;
+            px = (px & 0xff000000u) | ((unsigned int)rn << 16) | ((unsigned int)gn << 8) | (unsigned int)bn;
+        }
+    }
+}
+
 /* patch m055. LED matrix/lamp-bead reconstruction. The captured event is
  * integrated over a cols x rows lattice spanning its ink box; every cell that
  * carries enough coverage is redrawn as one round or square lamp bead. Bead
@@ -4194,6 +4501,17 @@ CSubtitle::CSubtitle()
     m_ledSize = 0;
     m_ledShape = 0;
     m_ledGlow = -1;
+    m_contourWidth = 0;
+    m_contourGap = 2;
+    m_contourCount = 4;
+    m_contourColor = 0;
+    m_contourAlpha = 0;
+    m_stripeWidth = 0;
+    m_stripeGap = 4;
+    m_stripeAngle = 45;
+    m_stripeCount = 0;
+    m_stripeMode = 1;
+    m_stripeColor = 0;
     m_assembleAmount = 0;
     m_assembleSeed = 0;
     m_assembleSize = 16;
@@ -5174,6 +5492,20 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             ;
         else if(!cmd.Find(L"cyl"))
             ;
+#ifdef _VSMOD // patch m056. contour: must precede the bare c colour prefix branch
+        else if(!cmd.Find(L"contour"))
+        {
+            if(cmd.GetLength() > 7)
+            {
+                const WCHAR suffixStart = cmd[7];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '-' || suffixStart == '+' || suffixStart == '.')
+                {
+                    params.Add(cmd.Mid(7));
+                    cmd = cmd.Left(7);
+                }
+            }
+        }
+#endif
 #ifdef _VSMOD // patch m044. cfade: must precede the bare c colour prefix branch
         else if(!cmd.Find(L"cfade"))
         {
@@ -5542,6 +5874,20 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
 #endif
         else if(!cmd.Find(L"shad"))
             params.Add(cmd.Mid(4)), cmd = cmd.Left(4);
+#ifdef _VSMOD // patch m056. stripe: must precede the bare s strikeout prefix
+        else if(!cmd.Find(L"stripe"))
+        {
+            if(cmd.GetLength() > 6)
+            {
+                const WCHAR suffixStart = cmd[6];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '-' || suffixStart == '+' || suffixStart == '.')
+                {
+                    params.Add(cmd.Mid(6));
+                    cmd = cmd.Left(6);
+                }
+            }
+        }
+#endif
 #ifdef _VSMOD // patch m051. smoke must precede the \s strikeout prefix
         else if(!cmd.Find(L"smoke"))
         {
@@ -6916,6 +7262,93 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 sub->m_smokeSpeed = style.mod_smokeSpeed;
                 sub->m_smokeTurb = style.mod_smokeTurb;
                 sub->m_smokeSeed = style.mod_smokeSeed;
+                if(fAnimate)
+                    sub->m_fAnimated = true;
+            }
+#endif
+        }
+        else if(cmd == L"contour")
+        {
+#ifdef _VSMOD // patch m056. contour lines
+            /* \contour(width[,gap[,count]]): repeated nested contour lines.
+             * width line thickness px (0 disables), gap transparent spacing px,
+             * count number of lines (0 = unlimited). Bare \contour is 2,2,4. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_contourWidth = 2;
+                style.mod_contourGap = 2;
+                style.mod_contourCount = 4;
+            }
+            else
+            {
+                double width = vsfm::WcsToD(params[0], NULL);
+                double gap = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 2.0;
+                double count = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 4.0;
+                if(width < 0) width = 0;
+                if(width > 64) width = 64;
+                if(gap < 0) gap = 0;
+                if(gap > 64) gap = 64;
+                if(count < 0) count = 0;
+                if(count > 256) count = 256;
+                style.mod_contourWidth = CalcAnimation(width, style.mod_contourWidth, fAnimate);
+                style.mod_contourGap = CalcAnimation(gap, style.mod_contourGap, fAnimate);
+                style.mod_contourCount = CalcAnimation(count, style.mod_contourCount, fAnimate);
+            }
+            if(sub)
+            {
+                sub->m_contourWidth = style.mod_contourWidth;
+                sub->m_contourGap = style.mod_contourGap;
+                sub->m_contourCount = style.mod_contourCount;
+                sub->m_contourColor = style.colors[0];
+                sub->m_contourAlpha = style.alpha[0];
+                if(fAnimate)
+                    sub->m_fAnimated = true;
+            }
+#endif
+        }
+        else if(cmd == L"stripe")
+        {
+#ifdef _VSMOD // patch m056. parallel stripe fill
+            /* \stripe(width[,gap[,angle[,count[,mode]]]]): parallel line fill.
+             * width line thickness px (0 disables), gap spacing px, angle line
+             * direction degrees (0 horizontal, 90 vertical), count centred
+             * stripe count (0 = unlimited), mode 0 transparent gaps / 1
+             * secondary-colour base. Bare \stripe is 4,4,45,0,1. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_stripeWidth = 4;
+                style.mod_stripeGap = 4;
+                style.mod_stripeAngle = 45;
+                style.mod_stripeCount = 0;
+                style.mod_stripeMode = 1;
+            }
+            else
+            {
+                double width = vsfm::WcsToD(params[0], NULL);
+                double gap = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 4.0;
+                double angle = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 45.0;
+                double count = params.GetCount() > 3 ? vsfm::WcsToD(params[3], NULL) : 0.0;
+                const double mode = params.GetCount() > 4 ? vsfm::WcsToD(params[4], NULL) : 1.0;
+                if(width < 0) width = 0;
+                if(width > 128) width = 128;
+                if(gap < 0) gap = 0;
+                if(gap > 128) gap = 128;
+                if(count < 0) count = 0;
+                if(count > 256) count = 256;
+                style.mod_stripeWidth = CalcAnimation(width, style.mod_stripeWidth, fAnimate);
+                style.mod_stripeGap = CalcAnimation(gap, style.mod_stripeGap, fAnimate);
+                style.mod_stripeAngle = CalcAnimation(angle, style.mod_stripeAngle, fAnimate);
+                style.mod_stripeCount = CalcAnimation(count, style.mod_stripeCount, fAnimate);
+                style.mod_stripeMode = mode != 0 ? 1 : 0;
+            }
+            if(sub)
+            {
+                sub->m_stripeWidth = style.mod_stripeWidth;
+                sub->m_stripeGap = style.mod_stripeGap;
+                sub->m_stripeAngle = style.mod_stripeAngle;
+                sub->m_stripeCount = style.mod_stripeCount;
+                sub->m_stripeMode = style.mod_stripeMode;
+                sub->m_stripeColor = style.colors[1];
                 if(fAnimate)
                     sub->m_fAnimated = true;
             }
@@ -8427,7 +8860,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0) || (s->m_ledCols > 0 && s->m_ledRows > 0))
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0) || (s->m_ledCols > 0 && s->m_ledRows > 0) || (s->m_contourWidth > 0) || (s->m_stripeWidth > 0))
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -9294,7 +9727,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0) || (s->m_ledCols > 0 && s->m_ledRows > 0)) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0) || (s->m_ledCols > 0 && s->m_ledRows > 0) || (s->m_contourWidth > 0) || (s->m_stripeWidth > 0)) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -9309,6 +9742,27 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                 ModulateFillCanvas(evtPixels, spd.w, spd.h, localBBox, eff,
                                    (int)(s->m_fillDir + 0.5), (int)(s->m_fillMode + 0.5),
                                    s->m_fillFeather, s->m_fillColor);
+            }
+            if(s->m_contourWidth > 0)
+            {
+                /* patch m056. contour reconstructs the captured event as
+                 * nested depth bands. */
+                int count = (int)floor(s->m_contourCount + 0.5);
+                if(count < 0) count = 0;
+                if(count > 256) count = 256;
+                ModulateContourCanvas(evtPixels, spd.w, spd.h, localBBox,
+                                      s->m_contourWidth, s->m_contourGap, count,
+                                      s->m_contourColor, s->m_contourAlpha);
+            }
+            if(s->m_stripeWidth > 0)
+            {
+                /* patch m056. stripe clips or two-colour fills the captured event. */
+                int count = (int)floor(s->m_stripeCount + 0.5);
+                if(count < 0) count = 0;
+                if(count > 256) count = 256;
+                ModulateStripeCanvas(evtPixels, spd.w, spd.h, localBBox,
+                                     s->m_stripeWidth, s->m_stripeGap, s->m_stripeAngle,
+                                     count, (int)(s->m_stripeMode + 0.5), s->m_stripeColor);
             }
             if(s->m_halftoneSize > 0)
             {

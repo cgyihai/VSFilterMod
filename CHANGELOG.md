@@ -2,6 +2,11 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.45.0
+
+- **`\contour(width[,gap[,count]])` nested contour lines** — outer-silhouette distance-field reconstruction with configurable thickness/spacing/count; enclosed counters become true nested rings
+- **`\stripe(width[,gap[,angle[,count[,mode]]]])` parallel stripe fill** — configurable line thickness, spacing, direction and centred count; transparent gaps or secondary-colour two-colour base
+
 ## v1.44.0
 
 - **`\led(cols,rows[,size[,shape[,glow]]])` LED lamp-bead matrix** — independent horizontal/vertical bead counts, round/square beads, configurable diameter and built-in halo tintable by `\glowc`

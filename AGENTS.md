@@ -682,3 +682,14 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 - LED 是替换重构：先积分采样并缓存每格颜色/亮度，再清空原连续墨迹区，先画光晕再画热核。
   bbox 必须在调制后按 beadRadius+glowRadius+2 膨胀，否则光晕被合成裁剪（m051 同类教训）。
 - BDN PNG 是 RGBA 字节序；内部帧是 BGRA。LED 测试断言 low-alpha 外环颜色可验证 `\glowc` 染色。
+
+## patch m056: contour/stripe 线条特效（v1.45.0 / Windows v2.46.0.0）
+
+- `\contour(width[,gap[,count]])`：事件画布外轮廓距离场重构。关键点是先用区域边缘洪泛填充
+  区分外部透明区与字洞，字洞当作外轮廓内部；否则 O/0 只会贴内外边缘描边，无法形成嵌套圆环。
+  字洞内无源墨色，线条用主色+主 alpha 重建。EDT 用 Felzenszwalb 两次 1D 分解，sqrt 可跨平台。
+- `\stripe(width[,gap[,angle[,count[,mode]]]])`：平行线填充；angle 是线方向（0水平/90竖直），
+  count 0 不限、正数居中限制；mode 0 透明间隙，mode 1 保持轮廓 alpha 并用副色填间隙（截图式双色条纹）。
+- 解析前缀：`contour` 必须置于裸 `c` 颜色分支前，`stripe` 必须置于裸 `s` 删除线分支前；两者都支持数字简写。
+- tests/linefx.py 用矢量矩形精确验证方向/数量/粗细/间距，用 O 中心区域验证字洞嵌套；特效标签必须放在 `\p1` 之前才对绘图生效。
+

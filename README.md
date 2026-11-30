@@ -174,6 +174,14 @@ JSON file) is enough; the editor never needs a matching update. Unknown or
 missing metadata should simply be ignored: the file and the export symbol
 are both optional, and `version` allows format evolution.
 
+### `\contour(width[,gap[,count]])` / `\stripe(width[,gap[,angle[,count[,mode]]]])` — line effects
+
+`\contour` rebuilds text as nested contour lines with adjustable thickness,
+spacing and count (counters such as O/0 become true nested rings). `\stripe`
+fills text with parallel horizontal, vertical or diagonal lines; thickness,
+gap, direction and centred count are adjustable, and gaps can be transparent
+or filled with the secondary colour for two-colour striped lettering.
+
 ### `\led(cols,rows[,size[,shape[,glow]]])` — LED lamp matrix
 
 Turns text into a traffic-light-style matrix of round or square lamp beads.

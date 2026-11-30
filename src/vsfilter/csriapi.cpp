@@ -703,6 +703,16 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "LED 灯珠矩阵；cols/rows 为横向/竖向灯珠数量，size 灯珠直径 px（0/auto），shape 0 圆/1 方，glow 光晕半径（省略自动、0 关闭），\\led0 关闭"
     },
     {
+      "name": "contour",
+      "signature": "\\contour(width[,gap[,count]])",
+      "help": "循环轮廓线条；width线宽px，gap间距px，count数量（0不限），\\contour0关闭"
+    },
+    {
+      "name": "stripe",
+      "signature": "\\stripe(width[,gap[,angle[,count[,mode]]]])",
+      "help": "平行线填充；width线宽，gap间距，angle方向，count数量（0不限），mode 0透明间隙/1副色垫底"
+    },
+    {
       "name": "wave",
       "signature": "\\wave(amp,freq[,phase])",
       "help": "波浪文字；字形沿正弦基线排布并随切线旋转，amp/freq 输出像素、phase 度数，\\wave0 关闭"

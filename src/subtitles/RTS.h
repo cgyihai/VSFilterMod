@@ -261,6 +261,11 @@ public:
     COLORREF m_fillColor;
     double m_halftoneSize, m_halftoneAngle, m_halftoneShape, m_halftoneDensity, m_halftoneSeed;
     double m_ledCols, m_ledRows, m_ledSize, m_ledShape, m_ledGlow;
+    double m_contourWidth, m_contourGap, m_contourCount;
+    COLORREF m_contourColor;
+    BYTE m_contourAlpha;
+    double m_stripeWidth, m_stripeGap, m_stripeAngle, m_stripeCount, m_stripeMode;
+    COLORREF m_stripeColor;
     double m_inkbleedAmount, m_inkbleedDir, m_inkbleedSize, m_inkbleedSpeed, m_inkbleedSeed;
     double m_smokeAmount, m_smokeAngle, m_smokeSpeed, m_smokeTurb, m_smokeSeed;
     double m_assembleAmount, m_assembleSeed, m_assembleSize;

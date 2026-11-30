@@ -67,3 +67,5 @@ Dialogue: 0,0:03:44.00,0:03:48.00,Demo,smoke-dissipate,0,0,0,,{\an5\pos(960,540)
 Dialogue: 0,0:03:48.00,0:03:52.00,Demo,smoke-gather,0,0,0,,{\an5\pos(960,540)\fs250\smoke(100,270,30)\t(\smoke(0,270,30))}Hello 你好
 Dialogue: 0,0:03:52.00,0:03:56.00,Demo,led-round,0,0,0,,{\an5\pos(960,540)\fs250\1c&H000000FF&\led(64,18,9,0)}LED 你好
 Dialogue: 0,0:03:56.00,0:04:00.00,Demo,led-square,0,0,0,,{\an5\pos(960,540)\fs250\1c&H00FFFF&\glowc&H000000FF&\led(48,14,11,1)}LED 你好
+Dialogue: 0,0:04:00.00,0:04:04.00,Demo,contour-lines,0,0,0,,{\an5\pos(960,540)\fs250\1c&H00FF0000&\contour(5,6,4)}20 你好
+Dialogue: 0,0:04:04.00,0:04:08.00,Demo,stripe-fill,0,0,0,,{\an5\pos(960,540)\fs250\1c&H0000FFFF&\2c&H000000&\stripe(10,8,45,0,1)}LINE 你好
