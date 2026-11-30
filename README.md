@@ -182,7 +182,7 @@ fills text with parallel horizontal, vertical or diagonal lines; thickness,
 gap, direction and centred count are adjustable, and gaps can be transparent
 or filled with the secondary colour for two-colour striped lettering.
 
-### `\led(cols,rows[,size[,shape[,glow]]])` — LED lamp matrix
+### `\led(cols,rows[,size[,shape[,glow[,edge]]]])` — LED lamp matrix
 
 Turns text into a traffic-light-style matrix of round or square lamp beads.
 `cols`/`rows` choose the horizontal and vertical bead counts across the event,

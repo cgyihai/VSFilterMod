@@ -564,7 +564,7 @@ SSF/RealText 解析器和 DirectX 字幕图层后端都已删除，Aegisub、Avi
 `\stripe` 用水平/竖直/斜向平行线填充文字，粗细、间距、方向、居中数量可调；
 间隙可透明，也可用副色垫底形成双色条纹字。
 
-### `\led(cols,rows[,size[,shape[,glow]]])` — LED 灯珠矩阵
+### `\led(cols,rows[,size[,shape[,glow[,edge]]]])` — LED 灯珠矩阵
 
 把文字重构成交通灯式圆形/方形灯珠。`cols`/`rows` 分别控制横向与竖向
 灯珠数量，`size` 为灯珠直径（0 自动）；内置光晕可用 `\glowc` 染色、

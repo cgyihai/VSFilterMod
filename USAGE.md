@@ -722,7 +722,7 @@ while anti-aliased edges break into shrinking dots.
 
 Reconstructs text as repeated contour lines following the outer silhouette.
 Enclosed counters are treated as part of the silhouette, so O/0 becomes true
-nested rings; interior reconstructed rings use the primary colour. The maximum
+nested rings; interior reconstructed rings use the primary colour. Contour distances are supersampled to keep curved edges smooth rather than stair-stepped. The maximum
 number of visible lines is geometrically limited by the glyph thickness.
 
 | Parameter | Default | Description |
@@ -752,7 +752,7 @@ Mode 1 samples `\2c` when `\stripe` is parsed, so place `\2c` before `\stripe` i
 | gap | 4 | spacing between stripes px |
 | angle | 45 | stripe direction degrees (0 horizontal, 90 vertical) |
 | count | 0 | centred stripe count; 0 = unlimited |
-| mode | 1 | 0 transparent gaps, 1 fill gaps with the secondary colour `\2c` |
+| mode | 1 | 0 transparent gaps, 1 fill gaps with the secondary colour `\2c`; `\2a` controls base transparency |
 
 ```
 {\2c&H000000&\stripe(5,4,45,0,1)}LINE   ← yellow stripes on black base if primary is yellow
@@ -775,6 +775,7 @@ coverage and its hue follows the local ink. A compact halo is built in.
 | size | 0 (auto) | bead diameter px; smaller than the pitch leaves black gaps |
 | shape | 0 | 0 round, 1 square |
 | glow | -1 (auto) | built-in halo radius px; 0 disables it; `\glowc` tints it |
+| edge | 0 | bead edge softness px; 0 is a hard edge, positive values restore a soft transition |
 
 ```
 {\led(32,16,5,0)}LED       ← round beads, automatic halo

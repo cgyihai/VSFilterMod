@@ -135,6 +135,15 @@ def run():
         check(redcut == 0 and redbase > 100,
               "secondary colour base is not visible in stripe gaps (cut %d, base %d)" % (redcut, redbase))
 
+        strans = render(renderer, fontdir, workdir, "lx-strans",
+                        textpre + BS + "2a&HFF&" + BS + "stripe(5,5,45,0,1)}H")
+        check(strans["alpha_sum"] < sbase["alpha_sum"] * 0.80,
+              "fully transparent secondary stripe base should not stay opaque (%d vs %d)" %
+              (strans["alpha_sum"], sbase["alpha_sum"]))
+        check(abs(strans["alpha_sum"] - scut["alpha_sum"]) <= max(32, scut["alpha_sum"] // 20),
+              "transparent secondary base should match transparent-gap alpha closely (%d vs %d)" %
+              (strans["alpha_sum"], scut["alpha_sum"]))
+
         sanim = render_frames(renderer, fontdir, workdir, "lx-sanim",
                               textpre + BS + "stripe(1,5,0,0,0)" + BS +
                               "t(0,400," + BS + "stripe(5,5,0,0,0))}H")

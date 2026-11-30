@@ -3384,6 +3384,7 @@ void STSStyle::SetDefault()
     mod_ledSize = 0;
     mod_ledShape = 0;
     mod_ledGlow = -1;
+    mod_ledEdge = 0;
     mod_contourWidth = 0;
     mod_contourGap = 2;
     mod_contourCount = 4;
@@ -3539,6 +3540,7 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_ledSize == s.mod_ledSize
            && mod_ledShape == s.mod_ledShape
            && mod_ledGlow == s.mod_ledGlow
+           && mod_ledEdge == s.mod_ledEdge
            && mod_contourWidth == s.mod_contourWidth
            && mod_contourGap == s.mod_contourGap
            && mod_contourCount == s.mod_contourCount
@@ -3722,6 +3724,7 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_ledSize = s.mod_ledSize;
     mod_ledShape = s.mod_ledShape;
     mod_ledGlow = s.mod_ledGlow;
+    mod_ledEdge = s.mod_ledEdge;
     mod_contourWidth = s.mod_contourWidth;
     mod_contourGap = s.mod_contourGap;
     mod_contourCount = s.mod_contourCount;

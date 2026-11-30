@@ -1036,88 +1036,108 @@ static void ModulateContourCanvas(std::vector<unsigned int>& canvas, int w, int 
     const double pitch = width + gap;
     if(pitch <= 0) return;
 
-    /* Include a transparent margin so edge pixels measure their distance to
-     * the exterior correctly even when the ink box is tight. Two pixels makes
-     * the exterior flood fill robust around diagonal anti-aliased corners. */
     const int x0 = (std::max)(0, (int)bbox.left - 2);
     const int x1 = (std::min)((int)w, (int)bbox.right + 2);
     const int y0 = (std::max)(0, (int)bbox.top - 2);
     const int y1 = (std::min)((int)h, (int)bbox.bottom + 2);
     const int rw = x1 - x0, rh = y1 - y0;
     if(rw <= 0 || rh <= 0) return;
-    const size_t npix = (size_t)rw * rh;
 
-    /* Treat enclosed counters as part of the outer silhouette. Flood-fill the
-     * transparent exterior from the region border; transparent pixels left
-     * unreachable are holes. This is what turns O/0 into true nested contour
-     * rings instead of independent inner- and outer-edge outlines. */
-    std::vector<unsigned char> solid(npix), outside(npix, 0), filled(npix, 0);
-    std::vector<int> stack;
-    for(int y = 0; y < rh; y++)
+    /* Anti-aliased contour reconstruction: rasterise the coverage silhouette
+     * at twice output resolution, threshold the interpolated coverage there,
+     * compute the EDT on that finer grid, then average the four subpixel band
+     * coverage samples back into each output pixel. The old output-resolution
+     * binary EDT produced stair-stepped ring edges on curved glyph strokes. */
+    const int SS = 2;
+    const int hrw = rw * SS, hrh = rh * SS;
+    const size_t hpix = (size_t)hrw * hrh;
+    std::vector<unsigned char> solid(hpix), outside(hpix, 0), filled(hpix, 0);
+
+    const auto sourceOpacity = [&](double sx, double sy) -> double
     {
-        for(int x = 0; x < rw; x++)
+        if(sx < 0) sx = 0;
+        if(sy < 0) sy = 0;
+        if(sx > rw - 1) sx = rw - 1;
+        if(sy > rh - 1) sy = rh - 1;
+        const int ix = (int)floor(sx), iy = (int)floor(sy);
+        const int ix1 = ix + 1 < rw ? ix + 1 : ix;
+        const int iy1 = iy + 1 < rh ? iy + 1 : iy;
+        const double fx = sx - ix, fy = sy - iy;
+        const unsigned int p00 = canvas[(size_t)(y0 + iy) * w + x0 + ix];
+        const unsigned int p10 = canvas[(size_t)(y0 + iy) * w + x0 + ix1];
+        const unsigned int p01 = canvas[(size_t)(y0 + iy1) * w + x0 + ix];
+        const unsigned int p11 = canvas[(size_t)(y0 + iy1) * w + x0 + ix1];
+        const double a00 = 0xff - (p00 >> 24), a10 = 0xff - (p10 >> 24);
+        const double a01 = 0xff - (p01 >> 24), a11 = 0xff - (p11 >> 24);
+        const double top = a00 + (a10 - a00) * fx;
+        const double bot = a01 + (a11 - a01) * fx;
+        return top + (bot - top) * fy;
+    };
+    for(int y = 0; y < hrh; y++)
+    {
+        for(int x = 0; x < hrw; x++)
         {
-            const size_t idx = (size_t)y * rw + x;
-            const unsigned int px = canvas[(size_t)(y0 + y) * w + x0 + x];
-            solid[idx] = (px >> 24) != 0xff;
+            const double sx = (x + 0.5) / SS - 0.5;
+            const double sy = (y + 0.5) / SS - 0.5;
+            solid[(size_t)y * hrw + x] = sourceOpacity(sx, sy) >= 128.0 ? 1 : 0;
         }
     }
+
+    /* Treat enclosed counters as part of the outer silhouette on the fine grid. */
+    std::vector<int> stack;
     const auto seedOutside = [&](int x, int y)
     {
-        const size_t idx = (size_t)y * rw + x;
+        const size_t idx = (size_t)y * hrw + x;
         if(!solid[idx] && !outside[idx])
         {
             outside[idx] = 1;
             stack.push_back((int)idx);
         }
     };
-    for(int x = 0; x < rw; x++)
+    for(int x = 0; x < hrw; x++)
     {
         seedOutside(x, 0);
-        seedOutside(x, rh - 1);
+        seedOutside(x, hrh - 1);
     }
-    for(int y = 0; y < rh; y++)
+    for(int y = 0; y < hrh; y++)
     {
         seedOutside(0, y);
-        seedOutside(rw - 1, y);
+        seedOutside(hrw - 1, y);
     }
     while(!stack.empty())
     {
         const int idx = stack.back();
         stack.pop_back();
-        const int x = idx % rw;
-        const int y = idx / rw;
+        const int x = idx % hrw;
+        const int y = idx / hrw;
         if(x > 0) seedOutside(x - 1, y);
-        if(x + 1 < rw) seedOutside(x + 1, y);
+        if(x + 1 < hrw) seedOutside(x + 1, y);
         if(y > 0) seedOutside(x, y - 1);
-        if(y + 1 < rh) seedOutside(x, y + 1);
+        if(y + 1 < hrh) seedOutside(x, y + 1);
     }
-    for(size_t i = 0; i < npix; i++)
+    for(size_t i = 0; i < hpix; i++)
         filled[i] = solid[i] || !outside[i];
 
     const double BIGDIST = 1.0e10;
-    std::vector<double> dt(npix, 0.0);
-    const int maxn = rw > rh ? rw : rh;
+    std::vector<double> dt(hpix, 0.0);
+    const int maxn = hrw > hrh ? hrw : hrh;
     std::vector<double> f((size_t)maxn), d((size_t)maxn), z((size_t)maxn + 1);
     std::vector<int> v((size_t)maxn);
-
-    /* Exact squared Euclidean distance transform, first down columns then
-     * across rows (Felzenszwalb/Huttenlocher decomposition). */
-    for(int x = 0; x < rw; x++)
+    for(int x = 0; x < hrw; x++)
     {
-        for(int y = 0; y < rh; y++)
-            f[y] = filled[(size_t)y * rw + x] ? BIGDIST : 0.0;
-        ContourEdt1D(f, d, v, z, rh);
-        for(int y = 0; y < rh; y++)
-            dt[(size_t)y * rw + x] = d[y];
+        for(int y = 0; y < hrh; y++)
+            f[y] = filled[(size_t)y * hrw + x] ? BIGDIST : 0.0;
+        ContourEdt1D(f, d, v, z, hrh);
+        for(int y = 0; y < hrh; y++)
+            dt[(size_t)y * hrw + x] = d[y];
     }
-    for(int y = 0; y < rh; y++)
+    for(int y = 0; y < hrh; y++)
     {
-        for(int x = 0; x < rw; x++)
-            f[x] = dt[(size_t)y * rw + x];
-        ContourEdt1D(f, d, v, z, rw);
-        for(int x = 0; x < rw; x++)
-            dt[(size_t)y * rw + x] = d[x];
+        for(int x = 0; x < hrw; x++)
+            f[x] = dt[(size_t)y * hrw + x];
+        ContourEdt1D(f, d, v, z, hrw);
+        for(int x = 0; x < hrw; x++)
+            dt[(size_t)y * hrw + x] = d[x];
     }
 
     const int baseR = primary & 0xff;
@@ -1129,32 +1149,42 @@ static void ModulateContourCanvas(std::vector<unsigned int>& canvas, int w, int 
     {
         for(int x = 0; x < rw; x++)
         {
-            const size_t idx = (size_t)y * rw + x;
             unsigned int& px = canvas[(size_t)(y0 + y) * w + x0 + x];
-            if(!filled[idx])
-            {
-                if((px >> 24) != 0xff) px = 0xff000000;
-                continue;
-            }
-            double depth = sqrt(dt[idx]) - 0.5;
-            if(depth < 0) depth = 0;
-            const double ringf = floor(depth / pitch);
-            const int ring = (int)ringf;
             double keep = 0;
-            if(count == 0 || ring < count)
+            bool anyFilled = false;
+            for(int sy = 0; sy < SS; sy++)
             {
-                const double pos = depth - ringf * pitch;
-                if(pos <= width + 0.5)
-                    keep = LineBandCoverage(pos, width);
+                for(int sx = 0; sx < SS; sx++)
+                {
+                    const int hx = x * SS + sx;
+                    const int hy = y * SS + sy;
+                    const size_t hidx = (size_t)hy * hrw + hx;
+                    if(!filled[hidx]) continue;
+                    anyFilled = true;
+                    double depth = sqrt(dt[hidx]) / SS - 0.5;
+                    if(depth < 0) depth = 0;
+                    const double ringf = floor(depth / pitch);
+                    const int ring = (int)ringf;
+                    if(count == 0 || ring < count)
+                    {
+                        const double pos = depth - ringf * pitch;
+                        if(pos <= width + 0.5)
+                            keep += LineBandCoverage(pos, width);
+                    }
+                }
             }
+            keep /= (double)(SS * SS);
             const unsigned int opacity = 0xff - (px >> 24);
             if(opacity)
             {
                 ScaleCanvasPixel(px, keep);
                 continue;
             }
-            /* Hole/counter pixels have no source ink to scale. Reconstruct
-             * them in the primary colour so interior nested rings are visible. */
+            if(!anyFilled)
+            {
+                if((px >> 24) != 0xff) px = 0xff000000;
+                continue;
+            }
             if(keep <= 0 || baseOpacity <= 0) continue;
             const int op = (int)(baseOpacity * keep + 0.5);
             if(op <= 0) continue;
@@ -1175,7 +1205,7 @@ static void ModulateContourCanvas(std::vector<unsigned int>& canvas, int w, int 
 static void ModulateStripeCanvas(std::vector<unsigned int>& canvas, int w, int h,
                                  const CRect& bbox, double width, double gap,
                                  double angle, int count, int mode,
-                                 COLORREF secondary)
+                                 COLORREF secondary, BYTE secondaryAlpha)
 {
     if(bbox.IsRectEmpty() || width <= 0) return;
     if(width > 128) width = 128;
@@ -1237,22 +1267,27 @@ static void ModulateStripeCanvas(std::vector<unsigned int>& canvas, int w, int h
                 continue;
             }
             if(keep >= 1.0) continue;
-            /* Two-colour mode: keep silhouette alpha unchanged and interpolate
-             * premultiplied rgb between the secondary base (keep 0) and the
-             * original stripe colour (keep 1). */
-            const int tb = secB * opacity / 255;
-            const int tg = secG * opacity / 255;
-            const int tr = secR * opacity / 255;
+            /* Two-colour mode: interpolate both premultiplied rgb and opacity
+             * between the secondary base and the original stripe. The base
+             * follows \2a, so a fully transparent secondary colour really
+             * leaves the gaps transparent instead of painting them opaque. */
+            const int secOpacity = 0xff - (int)secondaryAlpha;
+            const int baseOp = opacity * secOpacity / 255;
+            const int tb = secB * baseOp / 255;
+            const int tg = secG * baseOp / 255;
+            const int tr = secR * baseOp / 255;
             const int b0 = (int)(px & 0xff);
             const int g0 = (int)((px >> 8) & 0xff);
             const int r0 = (int)((px >> 16) & 0xff);
+            int opn = (int)(baseOp + ((int)opacity - baseOp) * keep + 0.5);
             int bn = (int)(tb + (b0 - tb) * keep + 0.5);
             int gn = (int)(tg + (g0 - tg) * keep + 0.5);
             int rn = (int)(tr + (r0 - tr) * keep + 0.5);
+            if(opn < 0) opn = 0; if(opn > 255) opn = 255;
             if(bn < 0) bn = 0; if(bn > 255) bn = 255;
             if(gn < 0) gn = 0; if(gn > 255) gn = 255;
             if(rn < 0) rn = 0; if(rn > 255) rn = 255;
-            px = (px & 0xff000000u) | ((unsigned int)rn << 16) | ((unsigned int)gn << 8) | (unsigned int)bn;
+            px = ((0xff - (unsigned int)opn) << 24) | ((unsigned int)rn << 16) | ((unsigned int)gn << 8) | (unsigned int)bn;
         }
     }
 }
@@ -1298,7 +1333,7 @@ static double LedGlowRadius(double beadSize, double glow)
 
 static void ModulateLedCanvas(std::vector<unsigned int>& canvas, int w, int h,
                               const CRect& bbox, int cols, int rows,
-                              double beadSize, int shape, double glowRadius,
+                              double beadSize, int shape, double glowRadius, double edgeSoft,
                               bool useGlowColor, COLORREF glowColor)
 {
     if(bbox.IsRectEmpty() || cols <= 0 || rows <= 0 || beadSize <= 0) return;
@@ -1468,7 +1503,15 @@ static void ModulateLedCanvas(std::vector<unsigned int>& canvas, int w, int h,
                 const double adx = dx < 0 ? -dx : dx;
                 const double dist = square ? (adx > ady ? adx : ady) : sqrt(dx * dx + dy * dy);
                 const double edge = beadR - dist;
-                double covf = edge + 0.5;
+                double covf;
+                if(edgeSoft <= 0)
+                {
+                    covf = edge >= 0 ? 1.0 : 0.0;
+                }
+                else
+                {
+                    covf = (edge + edgeSoft * 0.5) / edgeSoft;
+                }
                 if(covf <= 0) continue;
                 if(covf > 1) covf = 1;
                 double centreT = beadR > 0 ? dist / beadR : 1.0;
@@ -4501,6 +4544,7 @@ CSubtitle::CSubtitle()
     m_ledSize = 0;
     m_ledShape = 0;
     m_ledGlow = -1;
+    m_ledEdge = 0;
     m_contourWidth = 0;
     m_contourGap = 2;
     m_contourCount = 4;
@@ -4512,6 +4556,7 @@ CSubtitle::CSubtitle()
     m_stripeCount = 0;
     m_stripeMode = 1;
     m_stripeColor = 0;
+    m_stripeAlpha = 0;
     m_assembleAmount = 0;
     m_assembleSeed = 0;
     m_assembleSize = 16;
@@ -7349,6 +7394,7 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 sub->m_stripeCount = style.mod_stripeCount;
                 sub->m_stripeMode = style.mod_stripeMode;
                 sub->m_stripeColor = style.colors[1];
+                sub->m_stripeAlpha = style.alpha[1];
                 if(fAnimate)
                     sub->m_fAnimated = true;
             }
@@ -7406,6 +7452,7 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 style.mod_ledSize = 0;
                 style.mod_ledShape = 0;
                 style.mod_ledGlow = -1;
+                style.mod_ledEdge = 0;
             }
             else
             {
@@ -7414,11 +7461,13 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 const double ns = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 0.0;
                 const double nh = params.GetCount() > 3 ? vsfm::WcsToD(params[3], NULL) : 0.0;
                 const double ng = params.GetCount() > 4 ? vsfm::WcsToD(params[4], NULL) : -1.0;
+                const double ne = params.GetCount() > 5 ? vsfm::WcsToD(params[5], NULL) : 0.0;
                 style.mod_ledCols = CalcAnimation(nc, style.mod_ledCols, fAnimate);
                 style.mod_ledRows = CalcAnimation(nr, style.mod_ledRows, fAnimate);
                 style.mod_ledSize = CalcAnimation(ns, style.mod_ledSize, fAnimate);
                 style.mod_ledShape = nh;
                 style.mod_ledGlow = CalcAnimation(ng, style.mod_ledGlow, fAnimate);
+                style.mod_ledEdge = CalcAnimation(ne < 0 ? 0 : ne > 16 ? 16 : ne, style.mod_ledEdge, fAnimate);
                 if(style.mod_ledCols <= 0 || style.mod_ledRows <= 0)
                 {
                     style.mod_ledCols = 0;
@@ -7434,6 +7483,7 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
                 sub->m_ledSize = style.mod_ledSize;
                 sub->m_ledShape = style.mod_ledShape;
                 sub->m_ledGlow = style.mod_ledGlow;
+                sub->m_ledEdge = style.mod_ledEdge;
                 if(fAnimate)
                     sub->m_fAnimated = true;
             }
@@ -9762,7 +9812,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                 if(count > 256) count = 256;
                 ModulateStripeCanvas(evtPixels, spd.w, spd.h, localBBox,
                                      s->m_stripeWidth, s->m_stripeGap, s->m_stripeAngle,
-                                     count, (int)(s->m_stripeMode + 0.5), s->m_stripeColor);
+                                     count, (int)(s->m_stripeMode + 0.5), s->m_stripeColor, s->m_stripeAlpha);
             }
             if(s->m_halftoneSize > 0)
             {
@@ -9803,7 +9853,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     const double ledGlow = LedGlowRadius(ledSize, s->m_ledGlow);
                     ModulateLedCanvas(evtPixels, spd.w, spd.h, localBBox,
                                       ledCols, ledRows, ledSize,
-                                      (int)(s->m_ledShape + 0.5), ledGlow,
+                                      (int)(s->m_ledShape + 0.5), ledGlow, s->m_ledEdge,
                                       ledUseGlowColor, ledGlowColor);
                     const int lpad = (int)ceil(ledSize * 0.5 + ledGlow + 2.0);
                     localBBox.left -= lpad;

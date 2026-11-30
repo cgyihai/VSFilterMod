@@ -693,3 +693,9 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 - 解析前缀：`contour` 必须置于裸 `c` 颜色分支前，`stripe` 必须置于裸 `s` 删除线分支前；两者都支持数字简写。
 - tests/linefx.py 用矢量矩形精确验证方向/数量/粗细/间距，用 O 中心区域验证字洞嵌套；特效标签必须放在 `\p1` 之前才对绘图生效。
 
+## patch m057: LED/contour/stripe refinement（v1.46.0 / Windows v2.47.0.0）
+
+- `\led` 第六参数 edge：0 硬边（核心覆盖二值），正值为边缘过渡宽度px；硬边是用户明确要求，柔化由 edge 或外层 `\blur` 负责。
+- `\contour` 改为 2x 覆盖率超采样+细网格 EDT+4 子样本平均，修复输出分辨率二值 EDT 的锯齿；不要再退回输出分辨率二值掩膜。
+- `\stripe` mode1 同时插值 rgb 与 opacity，副色 alpha 来自 `\2a`；`\2a&HFF&` 时间隙必须透明。
+

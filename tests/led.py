@@ -67,6 +67,12 @@ def run():
         check(size5["alpha_sum"] > size2["alpha_sum"] * 2.0,
               "bead size is not monotonic (%d vs %d)" % (size5["alpha_sum"], size2["alpha_sum"]))
 
+        soft = render(renderer, fontdir, workdir, "led-soft", pre + BS + "led(24,12,4,0,0,2)}LED")
+        check(soft["hash"] != x24["hash"], "LED edge softness parameter did not change output")
+        check(soft["alpha_sum"] > x24["alpha_sum"],
+              "positive LED edge softness should add a transition fringe (%d vs %d)" %
+              (soft["alpha_sum"], x24["alpha_sum"]))
+
         noglow = x24
         check(roundled["alpha_sum"] > noglow["alpha_sum"] * 1.2,
               "built-in halo should add substantial light (%d vs %d)" %

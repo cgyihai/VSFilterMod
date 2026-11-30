@@ -699,8 +699,8 @@ CSRIAPI const char *csri_typesub_tags_json(void)
     },
     {
       "name": "led",
-      "signature": "\\led(cols,rows[,size[,shape[,glow]]])",
-      "help": "LED 灯珠矩阵；cols/rows 为横向/竖向灯珠数量，size 灯珠直径 px（0/auto），shape 0 圆/1 方，glow 光晕半径（省略自动、0 关闭），\\led0 关闭"
+      "signature": "\\led(cols,rows[,size[,shape[,glow[,edge]]]])",
+      "help": "LED 灯珠矩阵；cols/rows 为横向/竖向灯珠数量，size 灯珠直径 px（0/auto），shape 0 圆/1 方，glow 光晕半径（省略自动、0 关闭），edge 灯珠边缘柔化px（0硬边），\\led0 关闭"
     },
     {
       "name": "contour",
@@ -710,7 +710,7 @@ CSRIAPI const char *csri_typesub_tags_json(void)
     {
       "name": "stripe",
       "signature": "\\stripe(width[,gap[,angle[,count[,mode]]]])",
-      "help": "平行线填充；width线宽，gap间距，angle方向，count数量（0不限），mode 0透明间隙/1副色垫底"
+      "help": "平行线填充；width线宽，gap间距，angle方向，count数量（0不限），mode 0透明间隙/1副色垫底（支持\\2a透明度）"
     },
     {
       "name": "wave",

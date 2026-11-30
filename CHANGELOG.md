@@ -2,6 +2,12 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.46.0
+
+- **LED hard-edge cores + optional edge softness** — `\led` gains a sixth `edge` parameter; default 0 is hard-edged, positive values restore a controlled transition fringe
+- **smoother `\contour`** — contour distance reconstruction is supersampled to reduce stair-stepping on curved glyphs
+- **`\stripe` secondary alpha** — mode 1 now honours `\2a`; fully transparent secondary colour leaves transparent gaps
+
 ## v1.45.0
 
 - **`\contour(width[,gap[,count]])` nested contour lines** — outer-silhouette distance-field reconstruction with configurable thickness/spacing/count; enclosed counters become true nested rings

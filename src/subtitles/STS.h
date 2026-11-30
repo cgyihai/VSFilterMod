@@ -365,6 +365,7 @@ public:
     double      mod_ledSize;
     double      mod_ledShape;
     double      mod_ledGlow;
+    double      mod_ledEdge;
     double      mod_contourWidth;
     double      mod_contourGap;
     double      mod_contourCount;
