@@ -744,6 +744,7 @@ Fills the text silhouette with repeated parallel lines. Angle 0 makes
 horizontal lines, 90 vertical lines, 45 diagonal lines. Count can limit the
 number of centred stripes; mode selects transparent gaps or a solid
 secondary-colour base for the classic two-colour striped-letter look.
+Mode 1 samples `\2c` when `\stripe` is parsed, so place `\2c` before `\stripe` inside the override block.
 
 | Parameter | Default | Description |
 |---|---|---|
@@ -754,7 +755,7 @@ secondary-colour base for the classic two-colour striped-letter look.
 | mode | 1 | 0 transparent gaps, 1 fill gaps with the secondary colour `\2c` |
 
 ```
-{\stripe(5,4,45,0,1)\2c&H000000&}LINE   ← yellow stripes on black base if primary is yellow
+{\2c&H000000&\stripe(5,4,45,0,1)}LINE   ← yellow stripes on black base if primary is yellow
 {\stripe(6,6,0,0,0)}LINE                ← horizontal transparent-cut stripes
 {\stripe(4,6,90,3,0)}LINE               ← three centred vertical stripes
 {\stripe0}LINE                          ← disable (bit-exact normal text)
