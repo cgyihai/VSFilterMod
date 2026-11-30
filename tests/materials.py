@@ -1,4 +1,4 @@
-# Regression test for lip (per-char rotate-in) and \cfade (per-char fade).
+# Regression tests for directional bevel and inner shadow materials.
 # Validates: animation produces many distinct frame-runs; cfade-in ink grows
 # monotonically to full; cfade-out shrinks; RTL reversal mirrors the sweep;
 # disabled/zero forms render flat-identical output.
@@ -149,7 +149,7 @@ def main():
         ttl, tbr, ttot = quadprobe("mt-btint")
         check(ttot < ftot, "shadow-tinted bevel should darken overall (%d vs %d)" % (ttot, ftot))
 
-
+        render(renderer, fontdir, workdir, "mt-off", pos + bs + "bevel0" + bs + "ishad0}HHHH")
         otl, obr, otot = quadprobe("mt-off")
         check(abs(otot - ftot) < ftot * 0.02, "disabled materials should match flat (%d vs %d)" % (otot, ftot))
     except RuntimeError as exc:
