@@ -4020,15 +4020,6 @@ CRect CLine::PaintShadow(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPo
             ApplyFlipToWord(w, time);
             ApplyCfadeToWord(w, time);
 #endif
-#ifdef _VSMOD // patch m021. corner pin
-            if(w->m_style.mod_pinEnabled)
-            {
-                w->m_style.mod_pinBbx = p.x;
-                w->m_style.mod_pinBby = p.y;
-                w->m_style.mod_pinBbw = m_width;
-                w->m_style.mod_pinBbh = m_ascent + m_descent;
-            }
-#endif
             w->Paint(CPoint(x, y), worg);
 #ifdef _VSMOD // patch m023. per-layer blur
             /* Each pass re-rasterizes the overlay at its own blur level
@@ -4235,15 +4226,6 @@ CRect CLine::PaintOutline(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CP
             ApplyFlipToWord(w, time);
             ApplyCfadeToWord(w, time);
 #endif
-#ifdef _VSMOD // patch m021. corner pin
-            if(w->m_style.mod_pinEnabled)
-            {
-                w->m_style.mod_pinBbx = p.x;
-                w->m_style.mod_pinBby = p.y;
-                w->m_style.mod_pinBbw = m_width;
-                w->m_style.mod_pinBbh = m_ascent + m_descent;
-            }
-#endif
             w->Paint(CPoint(x, y), worg);
 #ifdef _VSMOD // patch m023. per-layer blur
             /* Each pass re-rasterizes the overlay at its own blur level
@@ -4439,15 +4421,6 @@ CRect CLine::PaintBody(SubPicDesc& spd, CRect& clipRect, BYTE* pAlphaMask, CPoin
 #ifdef _VSMOD // patch m044. per-char flip/fade animation
             ApplyFlipToWord(w, time);
             ApplyCfadeToWord(w, time);
-#endif
-#ifdef _VSMOD // patch m021. corner pin
-            if(w->m_style.mod_pinEnabled)
-            {
-                w->m_style.mod_pinBbx = p.x;
-                w->m_style.mod_pinBby = p.y;
-                w->m_style.mod_pinBbw = m_width;
-                w->m_style.mod_pinBbh = m_ascent + m_descent;
-            }
 #endif
         w->Paint(CPoint(x, y), worg);
 #ifdef _VSMOD // patch m023. per-layer blur
@@ -8281,7 +8254,20 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         else if(cmd == L"r")
         {
             STSStyle* val;
+#ifdef _VSMOD // patch m021. corner pin survives style reset
+            /* \pin is a block-level geometric transform (like clip geometry),
+             * not a glyph style -- resetting the text style mid-line must not
+             * drop it, or mixed-style multi-line blocks (e.g. a CJK line plus
+             * a differently styled translation line) cannot stay pinned. */
+            const bool pinEn = style.mod_pinEnabled;
+            double pinX[4], pinY[4];
+            for(int pi = 0; pi < 4; pi++) { pinX[pi] = style.mod_pinX[pi]; pinY[pi] = style.mod_pinY[pi]; }
+#endif
             style = (!p.IsEmpty() && m_styles.Lookup(CString(p), val) && val) ? *val : org;
+#ifdef _VSMOD
+            style.mod_pinEnabled = pinEn;
+            for(int pi = 0; pi < 4; pi++) { style.mod_pinX[pi] = pinX[pi]; style.mod_pinY[pi] = pinY[pi]; }
+#endif
         }
         else if(cmd == L"shad")
         {
@@ -9290,6 +9276,43 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
         iclipRect[1] = CRect(0, clipRect.top, clipRect.left, clipRect.bottom);
         iclipRect[2] = CRect(clipRect.right, clipRect.top, tspd.w, clipRect.bottom);
         iclipRect[3] = CRect(0, clipRect.bottom, tspd.w, tspd.h);
+
+#ifdef _VSMOD // patch m021. corner pin: block-level layout box
+        /* Multi-line entries (hard line breaks) pin as one unit: the reference
+         * box spans every visual line of the block rather than each line
+         * pinning its own box into the quad (which overlapped/stretched per
+         * line). Positioning replicates the paint loops below exactly; units
+         * stay in eighth-pixels like the original per-line injection. */
+        {
+            int pinX0 = 0x7fffffff, pinX1 = -0x7fffffff;
+            int pinYb = r.top;
+            POSITION aps = s->GetHeadPosition();
+            while(aps)
+            {
+                CLine* al = s->GetNext(aps);
+                const int lx = (s->m_scrAlignment % 3) == 1 ? org.x
+                               : (s->m_scrAlignment % 3) == 0 ? org.x - al->m_width
+                               :                                org.x - (al->m_width / 2);
+                if(lx < pinX0) pinX0 = lx;
+                if(lx + al->m_width > pinX1) pinX1 = lx + al->m_width;
+                pinYb += al->m_ascent + al->m_descent;
+            }
+            aps = s->GetHeadPosition();
+            while(aps)
+            {
+                CLine* al = s->GetNext(aps);
+                POSITION wps = al->GetHeadPosition();
+                while(wps)
+                {
+                    CWord* aw = al->GetNext(wps);
+                    aw->m_style.mod_pinBbx = pinX0;
+                    aw->m_style.mod_pinBby = r.top;
+                    aw->m_style.mod_pinBbw = pinX1 - pinX0;
+                    aw->m_style.mod_pinBbh = pinYb - r.top;
+                }
+            }
+        }
+#endif
 
 #ifdef _VSMOD // patch m012. glow
         std::vector<GlowPass> glowPasses;

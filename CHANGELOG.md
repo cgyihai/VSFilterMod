@@ -2,6 +2,11 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.47.0
+
+- **`\pin` multi-line blocks warp as one unit** -- the layout box now spans every visual line of a `\N`-broken block instead of each line pinning its own box into the quad; single-line behaviour unchanged
+- **`\pin` survives `\r` style resets** -- corner pinning is a block-level geometric transform, not a glyph style; mixed-style multi-line blocks stay pinned
+
 ## v1.46.0
 
 - **LED hard-edge cores + optional edge softness** — `\led` gains a sixth `edge` parameter; default 0 is hard-edged, positive values restore a controlled transition fringe
