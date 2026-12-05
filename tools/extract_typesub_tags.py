@@ -48,8 +48,8 @@ def validate(payload):
     except (UnicodeDecodeError, ValueError) as exc:
         raise RuntimeError("embedded tag metadata is not valid UTF-8 JSON: %s" % exc)
 
-    if doc.get("version") != 1:
-        raise RuntimeError("tag metadata version must be 1, got %r" % doc.get("version"))
+    if doc.get("version") not in (1, 2):
+        raise RuntimeError("tag metadata version must be 1 or 2, got %r" % doc.get("version"))
     if not isinstance(doc.get("renderer"), str) or not doc["renderer"]:
         raise RuntimeError("tag metadata requires a non-empty 'renderer' string")
     tags = doc.get("tags")
@@ -67,7 +67,62 @@ def validate(payload):
         if tag["name"] in seen:
             raise RuntimeError("duplicate tag name %r" % tag["name"])
         seen.add(tag["name"])
+    if doc["version"] >= 2:
+        validate_effects(doc)
     return doc
+
+PARAM_TYPES = ("float", "int", "percent", "angle", "bool", "color",
+               "enum", "file", "point", "string", "variadic")
+
+
+def validate_effects(doc):
+    """v2 deep validation: a broken effect manifest must fail the build."""
+    cats = doc.get("effect_categories")
+    if not isinstance(cats, list) or not cats:
+        raise RuntimeError("version 2 requires a non-empty 'effect_categories' array")
+    cat_ids = set()
+    for index, cat in enumerate(cats):
+        if not isinstance(cat, dict) or not cat.get("id") or not cat.get("label"):
+            raise RuntimeError("effect category #%d needs non-empty id/label" % index)
+        cat_ids.add(cat["id"])
+
+    effects = doc.get("effects")
+    if not isinstance(effects, list) or not effects:
+        raise RuntimeError("version 2 requires a non-empty 'effects' array")
+    seen = set()
+    for index, fx in enumerate(effects):
+        if not isinstance(fx, dict):
+            raise RuntimeError("effect #%d is not an object" % index)
+        for key in ("id", "label"):
+            if not isinstance(fx.get(key), str) or not fx[key]:
+                raise RuntimeError("effect #%d: missing or empty %r" % (index, key))
+        if fx["id"] in seen:
+            raise RuntimeError("duplicate effect id %r" % fx["id"])
+        seen.add(fx["id"])
+        if fx.get("category") not in cat_ids:
+            raise RuntimeError("effect %r: unknown category %r" %
+                               (fx["id"], fx.get("category")))
+        params = fx.get("params")
+        if not isinstance(params, list):
+            raise RuntimeError("effect %r: 'params' must be an array" % fx["id"])
+        pseen = set()
+        for pindex, p in enumerate(params):
+            if not isinstance(p, dict) or not p.get("id"):
+                raise RuntimeError("effect %r param #%d: missing id" % (fx["id"], pindex))
+            if p["id"] in pseen:
+                raise RuntimeError("effect %r: duplicate param id %r" % (fx["id"], p["id"]))
+            pseen.add(p["id"])
+            ty = p.get("type")
+            if ty not in PARAM_TYPES:
+                raise RuntimeError("effect %r param %r: unknown type %r" %
+                                   (fx["id"], p["id"], ty))
+            if ty == "enum" and not p.get("options"):
+                raise RuntimeError("effect %r param %r: enum needs options" %
+                                   (fx["id"], p["id"]))
+            if ty == "variadic" and not isinstance(p.get("item"), dict):
+                raise RuntimeError("effect %r param %r: variadic needs item.type" %
+                                   (fx["id"], p["id"]))
+    return True
 
 
 def main(argv):

@@ -403,7 +403,7 @@ CSRIAPI csri_rend *csri_renderer_next(csri_rend *prev)
 CSRIAPI const char *csri_typesub_tags_json(void)
 {
     return R"json({
-  "version": 1,
+  "version": 2,
   "renderer": "vsfiltermod-cgyihai",
   "tags": [
     {
@@ -616,7 +616,6 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "signature": "\\rgb(distance)",
       "help": "RGB 色差分离；\\rgb4 是偏移 4 像素的简写"
     },
-
     {
       "name": "vgrad",
       "signature": "\\vgrad(angle)",
@@ -796,6 +795,512 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "name": "fsc",
       "signature": "\\fsc(pct)",
       "help": "等比缩放（x/y 同时）"
+    }
+  ],
+  "effect_categories": [
+    {
+      "id": "color",
+      "label": "颜色",
+      "label_en": "Color"
+    },
+    {
+      "id": "stylize",
+      "label": "风格化",
+      "label_en": "Stylize"
+    },
+    {
+      "id": "fill",
+      "label": "填充",
+      "label_en": "Fill"
+    },
+    {
+      "id": "distort",
+      "label": "扭曲",
+      "label_en": "Distort"
+    },
+    {
+      "id": "particles",
+      "label": "粒子与消散",
+      "label_en": "Particles & Dissolve"
+    },
+    {
+      "id": "motion",
+      "label": "运动",
+      "label_en": "Motion"
+    },
+    {
+      "id": "transition",
+      "label": "转场",
+      "label_en": "Transition"
+    },
+    {
+      "id": "utility",
+      "label": "工具",
+      "label_en": "Utility"
+    }
+  ],
+  "effects": [
+    {
+      "id": "glow",
+      "label": "辉光",
+      "label_en": "Glow",
+      "category": "stylize",
+      "desc": "文字外发光",
+      "desc_en": "Outer glow around text",
+      "preset": [
+        4,
+        1
+      ],
+      "params": [
+        {
+          "id": "radius",
+          "label": "半径",
+          "label_en": "Radius",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "strength",
+          "label": "强度",
+          "label_en": "Strength",
+          "type": "float",
+          "optional": true,
+          "default": 1.0,
+          "min": 0,
+          "max": 8,
+          "step": 0.1,
+          "decimals": 2,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "hue",
+      "label": "色相旋转",
+      "label_en": "Hue Rotate",
+      "category": "color",
+      "desc": "整体色相旋转，0 为关闭",
+      "desc_en": "Rotate hue of all colors, 0 disables",
+      "preset": [
+        30
+      ],
+      "params": [
+        {
+          "id": "deg",
+          "label": "角度",
+          "label_en": "Degrees",
+          "type": "angle",
+          "required": true,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        }
+      ]
+    },
+    {
+      "id": "crt",
+      "label": "CRT 屏幕",
+      "label_en": "CRT Screen",
+      "category": "stylize",
+      "desc": "CRT 荫罩条纹与扫描线",
+      "desc_en": "CRT aperture grille stripes and scanlines",
+      "preset": [
+        60,
+        40
+      ],
+      "params": [
+        {
+          "id": "mask",
+          "label": "荫罩强度",
+          "label_en": "Mask",
+          "type": "percent",
+          "required": true,
+          "default": 60,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "scanline",
+          "label": "扫描线强度",
+          "label_en": "Scanline",
+          "type": "percent",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "1img",
+      "label": "主体贴图",
+      "label_en": "Body Bitmap Fill",
+      "category": "fill",
+      "desc": "用位图填充文字主体（路径相对字幕文件）",
+      "desc_en": "Fill text body with a bitmap (path relative to subtitle file)",
+      "params": [
+        {
+          "id": "file",
+          "label": "位图文件",
+          "label_en": "Bitmap",
+          "type": "file",
+          "required": true,
+          "filters": [
+            "png",
+            "jpg",
+            "jpeg",
+            "bmp"
+          ]
+        },
+        {
+          "id": "x",
+          "label": "X 偏移",
+          "label_en": "X Offset",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -500,
+          "max": 500,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "y",
+          "label": "Y 偏移",
+          "label_en": "Y Offset",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -500,
+          "max": 500,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "flip",
+      "label": "逐字翻转",
+      "label_en": "Char Flip",
+      "category": "motion",
+      "desc": "字符逐个翻入",
+      "desc_en": "Characters flip in one at a time",
+      "preset": [
+        30,
+        15,
+        0
+      ],
+      "params": [
+        {
+          "id": "dur",
+          "label": "单字时长",
+          "label_en": "Duration",
+          "type": "int",
+          "required": true,
+          "default": 30,
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "unit": "cs",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "stagger",
+          "label": "间隔",
+          "label_en": "Stagger",
+          "type": "int",
+          "optional": true,
+          "default": 15,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "cs",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "dir",
+          "label": "方向",
+          "label_en": "Direction",
+          "type": "enum",
+          "optional": true,
+          "default": 0,
+          "options": [
+            {
+              "value": 0,
+              "label": "向左",
+              "label_en": "Left"
+            },
+            {
+              "value": 1,
+              "label": "向右",
+              "label_en": "Right"
+            },
+            {
+              "value": 2,
+              "label": "向上",
+              "label_en": "Up"
+            },
+            {
+              "value": 3,
+              "label": "向下",
+              "label_en": "Down"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mgrad",
+      "label": "多色渐变",
+      "label_en": "Multi-stop Gradient",
+      "category": "color",
+      "desc": "2-8 个色标的渐变填充，沿渐变方向均布",
+      "desc_en": "2-8 color stops evenly spaced along the gradient direction",
+      "preset": [
+        "&HFFFFFF",
+        "&H000000"
+      ],
+      "params": [
+        {
+          "id": "stops",
+          "label": "色标",
+          "label_en": "Stops",
+          "type": "variadic",
+          "required": true,
+          "item": {
+            "type": "color"
+          },
+          "min_items": 2,
+          "max_items": 8
+        }
+      ]
+    },
+    {
+      "id": "particles",
+      "label": "粒子飞散",
+      "label_en": "Particles",
+      "category": "particles",
+      "desc": "文字散落为粒子，amount 为 0 时聚拢成形",
+      "desc_en": "Scatter text into particles; amount 0 means fully formed",
+      "preset": [
+        60,
+        0,
+        4,
+        90,
+        60,
+        50,
+        2,
+        30,
+        0
+      ],
+      "params": [
+        {
+          "id": "amount",
+          "label": "飞散量",
+          "label_en": "Amount",
+          "type": "float",
+          "required": true,
+          "default": 60,
+          "min": -200,
+          "max": 200,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "shape",
+          "label": "粒子形状",
+          "label_en": "Shape",
+          "type": "enum",
+          "optional": true,
+          "default": 0,
+          "options": [
+            {
+              "value": 0,
+              "label": "方形",
+              "label_en": "Square"
+            },
+            {
+              "value": 1,
+              "label": "圆形",
+              "label_en": "Circle"
+            },
+            {
+              "value": 2,
+              "label": "星形",
+              "label_en": "Star"
+            },
+            {
+              "value": 3,
+              "label": "三角",
+              "label_en": "Triangle"
+            }
+          ]
+        },
+        {
+          "id": "size",
+          "label": "粒子大小",
+          "label_en": "Size",
+          "type": "float",
+          "optional": true,
+          "default": 4.0,
+          "min": 1,
+          "max": 50,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "飞散方向",
+          "label_en": "Angle",
+          "type": "angle",
+          "optional": true,
+          "default": 90.0,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        },
+        {
+          "id": "spread",
+          "label": "扩散角",
+          "label_en": "Spread",
+          "type": "angle",
+          "optional": true,
+          "default": 60.0,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        },
+        {
+          "id": "stagger",
+          "label": "消散错开",
+          "label_en": "Stagger",
+          "type": "percent",
+          "optional": true,
+          "default": 50,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "sizeend",
+          "label": "末端大小",
+          "label_en": "End Size",
+          "type": "float",
+          "optional": true,
+          "default": 2.0,
+          "min": 0,
+          "max": 50,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "fade",
+          "label": "渐隐窗口",
+          "label_en": "Fade",
+          "type": "float",
+          "optional": true,
+          "default": 30.0,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "seed",
+          "label": "随机种子",
+          "label_en": "Seed",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 9999,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "pin",
+      "label": "四角钉扎",
+      "label_en": "Corner Pin",
+      "category": "distort",
+      "desc": "四角定点透视变形（输出像素坐标）",
+      "desc_en": "Pin the four corners to arbitrary positions (output pixels)",
+      "params": [
+        {
+          "id": "p1",
+          "label": "左上",
+          "label_en": "Top Left",
+          "type": "point",
+          "required": true,
+          "default": 0,
+          "decimals": 1
+        },
+        {
+          "id": "p2",
+          "label": "右上",
+          "label_en": "Top Right",
+          "type": "point",
+          "required": true,
+          "default": 0,
+          "decimals": 1
+        },
+        {
+          "id": "p3",
+          "label": "右下",
+          "label_en": "Bottom Right",
+          "type": "point",
+          "required": true,
+          "default": 0,
+          "decimals": 1
+        },
+        {
+          "id": "p4",
+          "label": "左下",
+          "label_en": "Bottom Left",
+          "type": "point",
+          "required": true,
+          "default": 0,
+          "decimals": 1
+        }
+      ]
     }
   ]
 })json";
