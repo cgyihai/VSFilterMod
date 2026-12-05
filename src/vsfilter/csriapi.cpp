@@ -1307,6 +1307,3364 @@ CSRIAPI const char *csri_typesub_tags_json(void)
           "decimals": 1
         }
       ]
+    },
+    {
+      "id": "2img",
+      "label": "边框贴图",
+      "label_en": "Border bitmap fill",
+      "category": "fill",
+      "desc": "边框贴图，路径相对字幕文件",
+      "desc_en": "Border bitmap fill (path relative to subtitle)",
+      "preset": [],
+      "params": [
+        {
+          "id": "file",
+          "label": "位图文件",
+          "label_en": "Bitmap",
+          "type": "file",
+          "required": true
+        },
+        {
+          "id": "x",
+          "label": "偏移 X",
+          "label_en": "Offset X",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "y",
+          "label": "偏移 Y",
+          "label_en": "Offset Y",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "旋转",
+          "label_en": "Rotation",
+          "type": "angle",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        }
+      ]
+    },
+    {
+      "id": "3img",
+      "label": "阴影贴图",
+      "label_en": "Shadow bitmap fill",
+      "category": "fill",
+      "desc": "阴影贴图，路径相对字幕文件",
+      "desc_en": "Shadow bitmap fill (path relative to subtitle)",
+      "preset": [],
+      "params": [
+        {
+          "id": "file",
+          "label": "位图文件",
+          "label_en": "Bitmap",
+          "type": "file",
+          "required": true
+        },
+        {
+          "id": "x",
+          "label": "偏移 X",
+          "label_en": "Offset X",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "y",
+          "label": "偏移 Y",
+          "label_en": "Offset Y",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "旋转",
+          "label_en": "Rotation",
+          "type": "angle",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        }
+      ]
+    },
+    {
+      "id": "4img",
+      "label": "次要贴图",
+      "label_en": "Secondary bitmap fill",
+      "category": "fill",
+      "desc": "次要贴图，路径相对字幕文件",
+      "desc_en": "Secondary bitmap fill (path relative to subtitle)",
+      "preset": [],
+      "params": [
+        {
+          "id": "file",
+          "label": "位图文件",
+)json"
+    R"json(          "label_en": "Bitmap",
+          "type": "file",
+          "required": true
+        },
+        {
+          "id": "x",
+          "label": "偏移 X",
+          "label_en": "Offset X",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "y",
+          "label": "偏移 Y",
+          "label_en": "Offset Y",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "旋转",
+          "label_en": "Rotation",
+          "type": "angle",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        }
+      ]
+    },
+    {
+      "id": "5img",
+      "label": "拉伸贴图",
+      "label_en": "Stretch bitmap",
+      "category": "fill",
+      "desc": "拉伸贴图",
+      "desc_en": "Stretch bitmap",
+      "preset": [],
+      "params": [
+        {
+          "id": "file",
+          "label": "位图文件",
+          "label_en": "Bitmap",
+          "type": "file",
+          "required": true
+        },
+        {
+          "id": "x",
+          "label": "偏移 X",
+          "label_en": "Offset X",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "y",
+          "label": "偏移 Y",
+          "label_en": "Offset Y",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "6img",
+      "label": "覆盖贴图",
+      "label_en": "Cover bitmap",
+      "category": "fill",
+      "desc": "覆盖贴图",
+      "desc_en": "Cover bitmap",
+      "preset": [],
+      "params": [
+        {
+          "id": "file",
+          "label": "位图文件",
+          "label_en": "Bitmap",
+          "type": "file",
+          "required": true
+        },
+        {
+          "id": "x",
+          "label": "偏移 X",
+          "label_en": "Offset X",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "y",
+          "label": "偏移 Y",
+          "label_en": "Offset Y",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "7img",
+      "label": "适配贴图",
+      "label_en": "Contain bitmap",
+      "category": "fill",
+      "desc": "适配贴图",
+      "desc_en": "Contain bitmap",
+      "preset": [],
+      "params": [
+        {
+          "id": "file",
+          "label": "位图文件",
+          "label_en": "Bitmap",
+          "type": "file",
+          "required": true
+        },
+        {
+          "id": "x",
+          "label": "偏移 X",
+          "label_en": "Offset X",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "y",
+)json"
+    R"json(          "label": "偏移 Y",
+          "label_en": "Offset Y",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -2000,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "imgscale",
+      "label": "位图缩放",
+      "label_en": "Bitmap Scale",
+      "category": "fill",
+      "desc": "位图填充缩放，0 关闭",
+      "desc_en": "Bitmap fill scale, 0 disables",
+      "preset": [
+        100
+      ],
+      "params": [
+        {
+          "id": "sx",
+          "label": "缩放 X",
+          "label_en": "Scale X",
+          "type": "percent",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "sy",
+          "label": "缩放 Y",
+          "label_en": "Scale Y",
+          "type": "percent",
+          "optional": true,
+          "default": 100,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "1vc",
+      "label": "主体四角渐变",
+      "label_en": "Primary corner gradient",
+      "category": "color",
+      "desc": "四角渐变色",
+      "desc_en": "Four-corner gradient colors",
+      "preset": [
+        "&HFFFFFF",
+        "&HFFFFFF",
+        "&HFFFFFF",
+        "&HFFFFFF"
+      ],
+      "params": [
+        {
+          "id": "c1",
+          "label": "左上",
+          "label_en": "Top-left",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c2",
+          "label": "右上",
+          "label_en": "Top-right",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c3",
+          "label": "左下",
+          "label_en": "Bottom-left",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c4",
+          "label": "右下",
+          "label_en": "Bottom-right",
+          "type": "color",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "1va",
+      "label": "主体四角透明度",
+      "label_en": "Primary corner alpha",
+      "category": "color",
+      "desc": "四角渐变透明度（&HAA& 十六进制）",
+      "desc_en": "Four-corner alpha gradient (hex)",
+      "preset": [
+        "&H00",
+        "&H00",
+        "&H00",
+        "&H00"
+      ],
+      "params": [
+        {
+          "id": "a1",
+          "label": "左上",
+          "label_en": "Top-left",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a2",
+          "label": "右上",
+          "label_en": "Top-right",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a3",
+          "label": "左下",
+          "label_en": "Bottom-left",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a4",
+          "label": "右下",
+          "label_en": "Bottom-right",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "2vc",
+      "label": "边框四角渐变",
+      "label_en": "Border corner gradient",
+      "category": "color",
+      "desc": "四角渐变色",
+      "desc_en": "Four-corner gradient colors",
+      "preset": [
+        "&HFFFFFF",
+        "&HFFFFFF",
+        "&HFFFFFF",
+        "&HFFFFFF"
+      ],
+      "params": [
+        {
+          "id": "c1",
+          "label": "左上",
+          "label_en": "Top-left",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c2",
+          "label": "右上",
+          "label_en": "Top-right",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c3",
+          "label": "左下",
+)json"
+    R"json(          "label_en": "Bottom-left",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c4",
+          "label": "右下",
+          "label_en": "Bottom-right",
+          "type": "color",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "2va",
+      "label": "边框四角透明度",
+      "label_en": "Border corner alpha",
+      "category": "color",
+      "desc": "四角渐变透明度（&HAA& 十六进制）",
+      "desc_en": "Four-corner alpha gradient (hex)",
+      "preset": [
+        "&H00",
+        "&H00",
+        "&H00",
+        "&H00"
+      ],
+      "params": [
+        {
+          "id": "a1",
+          "label": "左上",
+          "label_en": "Top-left",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a2",
+          "label": "右上",
+          "label_en": "Top-right",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a3",
+          "label": "左下",
+          "label_en": "Bottom-left",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a4",
+          "label": "右下",
+          "label_en": "Bottom-right",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "3vc",
+      "label": "阴影四角渐变",
+      "label_en": "Shadow corner gradient",
+      "category": "color",
+      "desc": "四角渐变色",
+      "desc_en": "Four-corner gradient colors",
+      "preset": [
+        "&HFFFFFF",
+        "&HFFFFFF",
+        "&HFFFFFF",
+        "&HFFFFFF"
+      ],
+      "params": [
+        {
+          "id": "c1",
+          "label": "左上",
+          "label_en": "Top-left",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c2",
+          "label": "右上",
+          "label_en": "Top-right",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c3",
+          "label": "左下",
+          "label_en": "Bottom-left",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c4",
+          "label": "右下",
+          "label_en": "Bottom-right",
+          "type": "color",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "3va",
+      "label": "阴影四角透明度",
+      "label_en": "Shadow corner alpha",
+      "category": "color",
+      "desc": "四角渐变透明度（&HAA& 十六进制）",
+      "desc_en": "Four-corner alpha gradient (hex)",
+      "preset": [
+        "&H00",
+        "&H00",
+        "&H00",
+        "&H00"
+      ],
+      "params": [
+        {
+          "id": "a1",
+          "label": "左上",
+          "label_en": "Top-left",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a2",
+          "label": "右上",
+          "label_en": "Top-right",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a3",
+          "label": "左下",
+          "label_en": "Bottom-left",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a4",
+          "label": "右下",
+          "label_en": "Bottom-right",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "4vc",
+      "label": "次要四角渐变",
+      "label_en": "Secondary corner gradient",
+      "category": "color",
+      "desc": "四角渐变色",
+      "desc_en": "Four-corner gradient colors",
+      "preset": [
+        "&HFFFFFF",
+        "&HFFFFFF",
+        "&HFFFFFF",
+        "&HFFFFFF"
+      ],
+      "params": [
+        {
+          "id": "c1",
+          "label": "左上",
+          "label_en": "Top-left",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c2",
+          "label": "右上",
+          "label_en": "Top-right",
+          "type": "color",
+          "required": true
+        },
+        {
+)json"
+    R"json(          "id": "c3",
+          "label": "左下",
+          "label_en": "Bottom-left",
+          "type": "color",
+          "required": true
+        },
+        {
+          "id": "c4",
+          "label": "右下",
+          "label_en": "Bottom-right",
+          "type": "color",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "4va",
+      "label": "次要四角透明度",
+      "label_en": "Secondary corner alpha",
+      "category": "color",
+      "desc": "四角渐变透明度（&HAA& 十六进制）",
+      "desc_en": "Four-corner alpha gradient (hex)",
+      "preset": [
+        "&H00",
+        "&H00",
+        "&H00",
+        "&H00"
+      ],
+      "params": [
+        {
+          "id": "a1",
+          "label": "左上",
+          "label_en": "Top-left",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a2",
+          "label": "右上",
+          "label_en": "Top-right",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a3",
+          "label": "左下",
+          "label_en": "Bottom-left",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "a4",
+          "label": "右下",
+          "label_en": "Bottom-right",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "posterize",
+      "label": "色阶断裂",
+      "label_en": "Posterize",
+      "category": "color",
+      "desc": "色阶量化级数，0/1 关闭",
+      "desc_en": "Color banding levels, 0/1 off",
+      "preset": [
+        4
+      ],
+      "params": [
+        {
+          "id": "levels",
+          "label": "级数",
+          "label_en": "Levels",
+          "type": "int",
+          "required": true,
+          "min": 0,
+          "max": 64,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "vgrad",
+      "label": "角度渐变",
+      "label_en": "Angle Gradient",
+      "category": "color",
+      "desc": "任意角度渐变，配合四角渐变色",
+      "desc_en": "Angled gradient with corner colors",
+      "preset": [
+        0
+      ],
+      "params": [
+        {
+          "id": "angle",
+          "label": "角度",
+          "label_en": "Angle",
+          "type": "angle",
+          "required": true,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        }
+      ]
+    },
+    {
+      "id": "rgrad",
+      "label": "径向渐变",
+      "label_en": "Radial Gradient",
+      "category": "color",
+      "desc": "径向渐变，中心色向边缘辐射",
+      "desc_en": "Radial gradient",
+      "preset": [
+        100
+      ],
+      "params": [
+        {
+          "id": "scale",
+          "label": "缩放",
+          "label_en": "Scale",
+          "type": "percent",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "cx",
+          "label": "中心 X",
+          "label_en": "Center X",
+          "type": "float",
+          "optional": true,
+          "default": 0.5,
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "decimals": 2,
+          "widget": "slider"
+        },
+        {
+          "id": "cy",
+          "label": "中心 Y",
+          "label_en": "Center Y",
+          "type": "float",
+          "optional": true,
+          "default": 0.5,
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "decimals": 2,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "rgb",
+      "label": "RGB 色差",
+      "label_en": "RGB Split",
+      "category": "stylize",
+      "desc": "RGB 通道错位分离",
+      "desc_en": "RGB channel separation",
+      "preset": [
+        4
+      ],
+      "params": [
+        {
+)json"
+    R"json(          "id": "distance",
+          "label": "偏移距离",
+          "label_en": "Distance",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 50,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "reflect",
+      "label": "倒影",
+      "label_en": "Reflection",
+      "category": "stylize",
+      "desc": "文字倒影",
+      "desc_en": "Text reflection",
+      "preset": [
+        60
+      ],
+      "params": [
+        {
+          "id": "strength",
+          "label": "强度",
+          "label_en": "Strength",
+          "type": "percent",
+          "optional": true,
+          "default": 60,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "gap",
+          "label": "间隙",
+          "label_en": "Gap",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "fade",
+          "label": "渐隐",
+          "label_en": "Fade",
+          "type": "percent",
+          "optional": true,
+          "default": 50,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "grain",
+      "label": "胶片颗粒",
+      "label_en": "Film Grain",
+      "category": "stylize",
+      "desc": "噪点颗粒",
+      "desc_en": "Film grain noise",
+      "preset": [
+        30
+      ],
+      "params": [
+        {
+          "id": "amount",
+          "label": "强度",
+          "label_en": "Amount",
+          "type": "percent",
+          "optional": true,
+          "default": 30,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "erode",
+      "label": "虫咬侵蚀",
+      "label_en": "Erode",
+      "category": "stylize",
+      "desc": "侵蚀挖空",
+      "desc_en": "Erosion bites",
+      "preset": [
+        30
+      ],
+      "params": [
+        {
+          "id": "amount",
+          "label": "阈值",
+          "label_en": "Amount",
+          "type": "percent",
+          "optional": true,
+          "default": 30,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "seed",
+          "label": "随机种子",
+          "label_en": "Seed",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 999999,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "glitch",
+      "label": "信号干扰",
+      "label_en": "Glitch",
+      "category": "stylize",
+      "desc": "切片错位与断行",
+      "desc_en": "Signal glitch slices",
+      "preset": [
+        30
+      ],
+      "params": [
+        {
+          "id": "intensity",
+          "label": "强度",
+          "label_en": "Intensity",
+          "type": "percent",
+          "optional": true,
+          "default": 30,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "speed",
+          "label": "跳变速度",
+          "label_en": "Speed",
+          "type": "float",
+          "optional": true,
+          "default": 1,
+          "min": 0,
+          "max": 20,
+          "step": 0.5,
+          "decimals": 1,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "halftone",
+      "label": "半色调网点",
+)json"
+    R"json(      "label_en": "Halftone",
+      "category": "stylize",
+      "desc": "打印半色调网点",
+      "desc_en": "Print halftone dots",
+      "preset": [
+        6
+      ],
+      "params": [
+        {
+          "id": "size",
+          "label": "点距",
+          "label_en": "Size",
+          "type": "float",
+          "required": true,
+          "min": 2,
+          "max": 60,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "角度",
+          "label_en": "Angle",
+          "type": "angle",
+          "optional": true,
+          "default": 45,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        },
+        {
+          "id": "shape",
+          "label": "形状",
+          "label_en": "Shape",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "density",
+          "label": "密度",
+          "label_en": "Density",
+          "type": "percent",
+          "optional": true,
+          "default": 100,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "seed",
+          "label": "随机种子",
+          "label_en": "Seed",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 999999,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "inkbleed",
+      "label": "水墨晕染",
+      "label_en": "Ink Bleed",
+      "category": "stylize",
+      "desc": "水墨晕染触须",
+      "desc_en": "Ink bleed tendrils",
+      "preset": [
+        8
+      ],
+      "params": [
+        {
+          "id": "amount",
+          "label": "半径",
+          "label_en": "Amount",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "dir",
+          "label": "方向",
+          "label_en": "Direction",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "size",
+          "label": "噪声尺寸",
+          "label_en": "Noise Size",
+          "type": "float",
+          "optional": true,
+          "default": 20,
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "speed",
+          "label": "速度",
+          "label_en": "Speed",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 20,
+          "step": 0.5,
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "seed",
+          "label": "随机种子",
+          "label_en": "Seed",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 999999,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "ishad",
+      "label": "内阴影",
+      "label_en": "Inner Shadow",
+      "category": "stylize",
+      "desc": "内阴影",
+      "desc_en": "Inner shadow",
+      "preset": [
+        50
+      ],
+      "params": [
+        {
+          "id": "depth",
+          "label": "深度",
+          "label_en": "Depth",
+          "type": "percent",
+          "required": true,
+          "min": 0,
+)json"
+    R"json(          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "方向",
+          "label_en": "Angle",
+          "type": "angle",
+          "optional": true,
+          "default": 45,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        },
+        {
+          "id": "dist",
+          "label": "距离",
+          "label_en": "Distance",
+          "type": "float",
+          "optional": true,
+          "default": 2,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "soft",
+          "label": "柔化",
+          "label_en": "Softness",
+          "type": "float",
+          "optional": true,
+          "default": 2,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "iglow",
+      "label": "内发光",
+      "label_en": "Inner Glow",
+      "category": "stylize",
+      "desc": "内发光",
+      "desc_en": "Inner glow",
+      "preset": [
+        8
+      ],
+      "params": [
+        {
+          "id": "radius",
+          "label": "半径",
+          "label_en": "Radius",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "strength",
+          "label": "强度",
+          "label_en": "Strength",
+          "type": "float",
+          "optional": true,
+          "default": 1,
+          "min": 0,
+          "max": 8,
+          "step": 0.1,
+          "decimals": 2,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "mblur",
+      "label": "动态模糊",
+      "label_en": "Motion Blur",
+      "category": "stylize",
+      "desc": "方向动态模糊拖尾",
+      "desc_en": "Directional motion blur",
+      "preset": [
+        45,
+        10
+      ],
+      "params": [
+        {
+          "id": "angle",
+          "label": "方向",
+          "label_en": "Angle",
+          "type": "angle",
+          "required": true,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        },
+        {
+          "id": "length",
+          "label": "长度",
+          "label_en": "Length",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 200,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "bevel",
+      "label": "斜面浮雕",
+      "label_en": "Bevel",
+      "category": "stylize",
+      "desc": "斜面浮雕",
+      "desc_en": "Bevel emboss",
+      "preset": [
+        2
+      ],
+      "params": [
+        {
+          "id": "size",
+          "label": "尺寸",
+          "label_en": "Size",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 20,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "strength",
+          "label": "强度",
+          "label_en": "Strength",
+          "type": "float",
+          "optional": true,
+          "default": 1,
+          "min": 0,
+          "max": 8,
+          "step": 0.1,
+          "decimals": 2,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "shadblur",
+      "label": "阴影羽化",
+      "label_en": "Shadow Blur",
+      "category": "stylize",
+      "desc": "阴影独立羽化",
+      "desc_en": "Shadow-only blur",
+      "preset": [
+        4
+      ],
+      "params": [
+        {
+)json"
+    R"json(          "id": "radius",
+          "label": "半径",
+          "label_en": "Radius",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "bordblur",
+      "label": "描边羽化",
+      "label_en": "Border Blur",
+      "category": "stylize",
+      "desc": "描边独立羽化",
+      "desc_en": "Border-only blur",
+      "preset": [
+        4
+      ],
+      "params": [
+        {
+          "id": "radius",
+          "label": "半径",
+          "label_en": "Radius",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "echo",
+      "label": "残影拖尾",
+      "label_en": "Echo",
+      "category": "stylize",
+      "desc": "偏移残影逐层衰减",
+      "desc_en": "Echo trailing copies",
+      "preset": [
+        3,
+        4,
+        4
+      ],
+      "params": [
+        {
+          "id": "count",
+          "label": "层数",
+          "label_en": "Count",
+          "type": "int",
+          "required": true,
+          "min": 1,
+          "max": 30,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "dx",
+          "label": "步进 X",
+          "label_en": "Step X",
+          "type": "float",
+          "required": true,
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "dy",
+          "label": "步进 Y",
+          "label_en": "Step Y",
+          "type": "float",
+          "required": true,
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "falloff",
+          "label": "衰减",
+          "label_en": "Falloff",
+          "type": "percent",
+          "optional": true,
+          "default": 50,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "contour",
+      "label": "循环轮廓",
+      "label_en": "Contour",
+      "category": "stylize",
+      "desc": "循环轮廓线条",
+      "desc_en": "Repeated contour lines",
+      "preset": [
+        1
+      ],
+      "params": [
+        {
+          "id": "width",
+          "label": "线宽",
+          "label_en": "Width",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 20,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "gap",
+          "label": "间距",
+          "label_en": "Gap",
+          "type": "float",
+          "optional": true,
+          "default": 2,
+          "min": 0,
+          "max": 50,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "count",
+          "label": "圈数",
+          "label_en": "Count",
+          "type": "int",
+          "optional": true,
+          "default": 3,
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "stripe",
+      "label": "平行线填充",
+      "label_en": "Stripe",
+      "category": "stylize",
+      "desc": "平行线填充",
+      "desc_en": "Parallel stripe fill",
+      "preset": [
+        2
+      ],
+      "params": [
+        {
+          "id": "width",
+          "label": "线宽",
+          "label_en": "Width",
+          "type": "float",
+          "required": true,
+          "min": 0,
+)json"
+    R"json(          "max": 50,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "gap",
+          "label": "间距",
+          "label_en": "Gap",
+          "type": "float",
+          "optional": true,
+          "default": 4,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "方向",
+          "label_en": "Angle",
+          "type": "angle",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        },
+        {
+          "id": "count",
+          "label": "线数",
+          "label_en": "Count",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "mode",
+          "label": "模式",
+          "label_en": "Mode",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "led",
+      "label": "LED 灯珠",
+      "label_en": "LED Matrix",
+      "category": "stylize",
+      "desc": "LED 灯珠矩阵",
+      "desc_en": "LED dot matrix",
+      "preset": [
+        20,
+        12
+      ],
+      "params": [
+        {
+          "id": "cols",
+          "label": "横向灯珠",
+          "label_en": "Columns",
+          "type": "int",
+          "required": true,
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "rows",
+          "label": "竖向灯珠",
+          "label_en": "Rows",
+          "type": "int",
+          "required": true,
+          "min": 1,
+          "max": 200,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "size",
+          "label": "灯珠尺寸",
+          "label_en": "Dot Size",
+          "type": "float",
+          "optional": true,
+          "default": 0.8,
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "decimals": 2,
+          "widget": "slider"
+        },
+        {
+          "id": "shape",
+          "label": "形状",
+          "label_en": "Shape",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "glow",
+          "label": "光晕",
+          "label_en": "Glow",
+          "type": "percent",
+          "optional": true,
+          "default": 30,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "edge",
+          "label": "边缘",
+          "label_en": "Edge",
+          "type": "percent",
+          "optional": true,
+          "default": 50,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "extrude",
+      "label": "立体挤出",
+      "label_en": "Extrude",
+      "category": "stylize",
+      "desc": "3D 立体挤出",
+      "desc_en": "3D extrusion",
+      "preset": [
+        4
+      ],
+      "params": [
+        {
+          "id": "depth",
+          "label": "深度",
+          "label_en": "Depth",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+)json"
+    R"json(          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "方向",
+          "label_en": "Angle",
+          "type": "angle",
+          "optional": true,
+          "default": 45,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        },
+        {
+          "id": "color",
+          "label": "挤出色",
+          "label_en": "Extrude Color",
+          "type": "color",
+          "optional": true,
+          "default": "&H000000"
+        },
+        {
+          "id": "fade",
+          "label": "渐隐",
+          "label_en": "Fade",
+          "type": "percent",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "clipf",
+      "label": "羽化裁剪",
+      "label_en": "Feathered Clip",
+      "category": "utility",
+      "desc": "柔化裁剪边缘",
+      "desc_en": "Feathered clip edges",
+      "preset": [
+        15
+      ],
+      "params": [
+        {
+          "id": "radius",
+          "label": "半径",
+          "label_en": "Radius",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 200,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "cyl",
+      "label": "圆柱曲面",
+      "label_en": "Cylinder",
+      "category": "distort",
+      "desc": "圆柱曲面文字",
+      "desc_en": "Cylindrical text warp",
+      "preset": [
+        100
+      ],
+      "params": [
+        {
+          "id": "radius",
+          "label": "半径",
+          "label_en": "Radius",
+          "type": "float",
+          "required": true,
+          "min": 1,
+          "max": 2000,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "起始角度",
+          "label_en": "Start Angle",
+          "type": "angle",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        },
+        {
+          "id": "speed",
+          "label": "转速",
+          "label_en": "Speed",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": -10,
+          "max": 10,
+          "step": 0.1,
+          "unit": "°/s",
+          "decimals": 1,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "mesh",
+      "label": "径向透镜",
+      "label_en": "Mesh Lens",
+      "category": "distort",
+      "desc": "凸镜放大/捏缩",
+      "desc_en": "Radial lens distortion",
+      "preset": [
+        30
+      ],
+      "params": [
+        {
+          "id": "amount",
+          "label": "强度",
+          "label_en": "Amount",
+          "type": "float",
+          "optional": true,
+          "default": 30,
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "cx",
+          "label": "中心 X",
+          "label_en": "Center X",
+          "type": "float",
+          "optional": true,
+          "default": 0.5,
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "decimals": 2,
+          "widget": "slider"
+        },
+        {
+          "id": "cy",
+          "label": "中心 Y",
+          "label_en": "Center Y",
+          "type": "float",
+          "optional": true,
+          "default": 0.5,
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "decimals": 2,
+          "widget": "slider"
+        },
+        {
+          "id": "radius",
+          "label": "半径",
+)json"
+    R"json(          "label_en": "Radius",
+          "type": "percent",
+          "optional": true,
+          "default": 50,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "tear",
+      "label": "纸片撕裂",
+      "label_en": "Tear",
+      "category": "distort",
+      "desc": "锯齿噪缝撕裂",
+      "desc_en": "Paper tear slices",
+      "preset": [
+        50
+      ],
+      "params": [
+        {
+          "id": "amount",
+          "label": "强度",
+          "label_en": "Amount",
+          "type": "percent",
+          "optional": true,
+          "default": 50,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "seed",
+          "label": "随机种子",
+          "label_en": "Seed",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 999999,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "count",
+          "label": "裂口数",
+          "label_en": "Count",
+          "type": "int",
+          "optional": true,
+          "default": 3,
+          "min": 1,
+          "max": 20,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "ripple",
+      "label": "水波纹",
+      "label_en": "Ripple",
+      "category": "distort",
+      "desc": "水波纹水平剪切",
+      "desc_en": "Water ripple shear",
+      "preset": [
+        5
+      ],
+      "params": [
+        {
+          "id": "amp",
+          "label": "幅度",
+          "label_en": "Amplitude",
+          "type": "float",
+          "optional": true,
+          "default": 5,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "freq",
+          "label": "波长",
+          "label_en": "Wavelength",
+          "type": "float",
+          "optional": true,
+          "default": 50,
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "speed",
+          "label": "波速",
+          "label_en": "Speed",
+          "type": "float",
+          "optional": true,
+          "default": 1,
+          "min": -10,
+          "max": 10,
+          "step": 0.1,
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "center",
+          "label": "波心",
+          "label_en": "Center",
+          "type": "point",
+          "optional": true,
+          "default": [
+            0.5,
+            0.5
+          ],
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        }
+      ]
+    },
+    {
+      "id": "fur",
+      "label": "毛边",
+      "label_en": "Fur Edge",
+      "category": "distort",
+      "desc": "毛边噪声位移",
+      "desc_en": "Furry noise displacement",
+      "preset": [
+        3
+      ],
+      "params": [
+        {
+          "id": "amount",
+          "label": "幅度",
+          "label_en": "Amount",
+          "type": "float",
+          "optional": true,
+          "default": 3,
+          "min": 0,
+          "max": 50,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "speed",
+          "label": "速度",
+          "label_en": "Speed",
+          "type": "float",
+          "optional": true,
+          "default": 1,
+          "min": 0,
+          "max": 20,
+          "step": 0.1,
+          "decimals": 1,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "arc",
+      "label": "弧形文字",
+      "label_en": "Arc Text",
+)json"
+    R"json(      "category": "distort",
+      "desc": "沿圆周排列，0 关闭",
+      "desc_en": "Text on circular arc",
+      "preset": [
+        200
+      ],
+      "params": [
+        {
+          "id": "radius",
+          "label": "半径",
+          "label_en": "Radius",
+          "type": "float",
+          "required": true,
+          "min": -5000,
+          "max": 5000,
+          "step": 5,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "起始角度",
+          "label_en": "Start Angle",
+          "type": "angle",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        }
+      ]
+    },
+    {
+      "id": "persp",
+      "label": "真透视",
+      "label_en": "Perspective",
+      "category": "distort",
+      "desc": "frx/fry 旋转的投影距离",
+      "desc_en": "Perspective camera distance",
+      "preset": [
+        400
+      ],
+      "params": [
+        {
+          "id": "dist",
+          "label": "相机距离",
+          "label_en": "Distance",
+          "type": "float",
+          "required": true,
+          "min": 1,
+          "max": 5000,
+          "step": 10,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "wave",
+      "label": "波浪文字",
+      "label_en": "Wave",
+      "category": "distort",
+      "desc": "正弦基线排布",
+      "desc_en": "Sine-wave baseline",
+      "preset": [
+        5,
+        50
+      ],
+      "params": [
+        {
+          "id": "amp",
+          "label": "幅度",
+          "label_en": "Amplitude",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "freq",
+          "label": "波长",
+          "label_en": "Wavelength",
+          "type": "float",
+          "required": true,
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "phase",
+          "label": "相位",
+          "label_en": "Phase",
+          "type": "angle",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        }
+      ]
+    },
+    {
+      "id": "warp",
+      "label": "网格形变",
+      "label_en": "Mesh Warp",
+      "category": "distort",
+      "desc": "网格形变（布料/皮肤跟踪）——v1 原文编辑",
+      "desc_en": "Grid mesh warp - raw edit in v1",
+      "preset": [],
+      "params": [
+        {
+          "id": "args",
+          "label": "参数串",
+          "label_en": "Arguments",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "distort",
+      "label": "三点扭曲",
+      "label_en": "3-Point Distort",
+      "category": "distort",
+      "desc": "三点双线性扭曲",
+      "desc_en": "Three-point bilinear distortion",
+      "preset": [
+        0,
+        0,
+        100,
+        0,
+        0,
+        100
+      ],
+      "params": [
+        {
+          "id": "p1",
+          "label": "点 1",
+          "label_en": "Point 1",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "p2",
+          "label": "点 2",
+          "label_en": "Point 2",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "p3",
+          "label": "点 3",
+          "label_en": "Point 3",
+          "type": "point",
+)json"
+    R"json(          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        }
+      ]
+    },
+    {
+      "id": "dissolve",
+      "label": "块状消散",
+      "label_en": "Dissolve",
+      "category": "particles",
+      "desc": "方块按噪声顺序消失",
+      "desc_en": "Block dissolve by noise order",
+      "preset": [
+        50
+      ],
+      "params": [
+        {
+          "id": "amount",
+          "label": "进度",
+          "label_en": "Amount",
+          "type": "percent",
+          "optional": true,
+          "default": 50,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "seed",
+          "label": "随机种子",
+          "label_en": "Seed",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 999999,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "size",
+          "label": "方块尺寸",
+          "label_en": "Block Size",
+          "type": "float",
+          "optional": true,
+          "default": 16,
+          "min": 2,
+          "max": 200,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "assemble",
+      "label": "碎片聚散",
+      "label_en": "Assemble",
+      "category": "particles",
+      "desc": "网格碎片散射聚合",
+      "desc_en": "Fragment scatter/assemble",
+      "preset": [
+        100
+      ],
+      "params": [
+        {
+          "id": "amount",
+          "label": "散射距离",
+          "label_en": "Scatter",
+          "type": "float",
+          "optional": true,
+          "default": 100,
+          "min": 0,
+          "max": 2000,
+          "step": 5,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "seed",
+          "label": "随机种子",
+          "label_en": "Seed",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 999999,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "size",
+          "label": "碎片尺寸",
+          "label_en": "Fragment Size",
+          "type": "float",
+          "optional": true,
+          "default": 16,
+          "min": 2,
+          "max": 200,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "smoke",
+      "label": "烟雾消散",
+      "label_en": "Smoke",
+      "category": "particles",
+      "desc": "烟雾消散/汇聚",
+      "desc_en": "Smoke dissolve/gather",
+      "preset": [
+        50
+      ],
+      "params": [
+        {
+          "id": "amount",
+          "label": "消散",
+          "label_en": "Amount",
+          "type": "percent",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "angle",
+          "label": "风向",
+          "label_en": "Wind Angle",
+          "type": "angle",
+          "optional": true,
+          "default": 90,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        },
+        {
+          "id": "speed",
+          "label": "风速",
+          "label_en": "Speed",
+          "type": "float",
+          "optional": true,
+          "default": 1,
+          "min": 0,
+          "max": 20,
+          "step": 0.1,
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "turb",
+          "label": "湍流",
+          "label_en": "Turbulence",
+          "type": "percent",
+          "optional": true,
+)json"
+    R"json(          "default": 30,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "seed",
+          "label": "随机种子",
+          "label_en": "Seed",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 999999,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "jitter",
+      "label": "随机抖动",
+      "label_en": "Jitter",
+      "category": "motion",
+      "desc": "逐帧随机抖动",
+      "desc_en": "Per-frame random jitter",
+      "preset": [
+        2,
+        2,
+        2,
+        2,
+        1000
+      ],
+      "params": [
+        {
+          "id": "left",
+          "label": "左幅",
+          "label_en": "Left",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "right",
+          "label": "右幅",
+          "label_en": "Right",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "up",
+          "label": "上幅",
+          "label_en": "Up",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "down",
+          "label": "下幅",
+          "label_en": "Down",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "period",
+          "label": "周期",
+          "label_en": "Period",
+          "type": "int",
+          "required": true,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "seed",
+          "label": "随机种子",
+          "label_en": "Seed",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 999999,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "rnd",
+      "label": "逐字随机",
+      "label_en": "Random",
+      "category": "motion",
+      "desc": "逐字随机偏移",
+      "desc_en": "Random per-char offset",
+      "preset": [
+        5
+      ],
+      "params": [
+        {
+          "id": "val",
+          "label": "幅度",
+          "label_en": "Amount",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "rndx",
+      "label": "随机 X",
+      "label_en": "Random X",
+      "category": "motion",
+      "desc": "随机 X偏移",
+      "desc_en": "Random X per-char offset",
+      "preset": [
+        5
+      ],
+      "params": [
+        {
+          "id": "val",
+          "label": "幅度",
+          "label_en": "Amount",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "rndy",
+      "label": "随机 Y",
+      "label_en": "Random Y",
+      "category": "motion",
+      "desc": "随机 Y偏移",
+      "desc_en": "Random Y per-char offset",
+      "preset": [
+        5
+      ],
+      "params": [
+        {
+)json"
+    R"json(          "id": "val",
+          "label": "幅度",
+          "label_en": "Amount",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "rndz",
+      "label": "随机 Z",
+      "label_en": "Random Z",
+      "category": "motion",
+      "desc": "随机 Z偏移",
+      "desc_en": "Random Z per-char offset",
+      "preset": [
+        5
+      ],
+      "params": [
+        {
+          "id": "val",
+          "label": "幅度",
+          "label_en": "Amount",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "z",
+      "label": "Z 轴深度",
+      "label_en": "Z Depth",
+      "category": "motion",
+      "desc": "Z 轴深度",
+      "desc_en": "Z-axis depth",
+      "preset": [
+        100
+      ],
+      "params": [
+        {
+          "id": "val",
+          "label": "深度",
+          "label_en": "Depth",
+          "type": "float",
+          "required": true,
+          "min": -5000,
+          "max": 5000,
+          "step": 5,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "frs",
+      "label": "字符朝向旋转",
+      "label_en": "Char Facing",
+      "category": "motion",
+      "desc": "字符自身朝向旋转",
+      "desc_en": "Per-character facing rotation",
+      "preset": [
+        45
+      ],
+      "params": [
+        {
+          "id": "deg",
+          "label": "角度",
+          "label_en": "Angle",
+          "type": "angle",
+          "required": true,
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°",
+          "decimals": 0,
+          "widget": "dial"
+        }
+      ]
+    },
+    {
+      "id": "fsc",
+      "label": "等比缩放",
+      "label_en": "Uniform Scale",
+      "category": "motion",
+      "desc": "x/y 同时缩放",
+      "desc_en": "Uniform x/y scale",
+      "preset": [
+        100
+      ],
+      "params": [
+        {
+          "id": "pct",
+          "label": "缩放",
+          "label_en": "Scale",
+          "type": "percent",
+          "required": true,
+          "min": 0,
+          "max": 400,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "mover",
+      "label": "径向位移",
+      "label_en": "Radial Move",
+      "category": "motion",
+      "desc": "半径+透明度渐变位移",
+      "desc_en": "Radial move with alpha gradient",
+      "preset": [
+        0,
+        0,
+        100,
+        0,
+        0,
+        100,
+        0,
+        50
+      ],
+      "params": [
+        {
+          "id": "p1",
+          "label": "起点",
+          "label_en": "From",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "p2",
+          "label": "终点",
+          "label_en": "To",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "alp1",
+          "label": "起始透明度",
+          "label_en": "Alpha From",
+          "type": "percent",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "alp2",
+          "label": "结束透明度",
+          "label_en": "Alpha To",
+          "type": "percent",
+          "required": true,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+)json"
+    R"json(        {
+          "id": "r1",
+          "label": "起始半径",
+          "label_en": "Radius From",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 2000,
+          "step": 5,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "r2",
+          "label": "结束半径",
+          "label_en": "Radius To",
+          "type": "float",
+          "required": true,
+          "min": 0,
+          "max": 2000,
+          "step": 5,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "t1",
+          "label": "开始时间",
+          "label_en": "Start",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "t2",
+          "label": "结束时间",
+          "label_en": "End",
+          "type": "int",
+          "optional": true,
+          "default": 1000,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "moves3",
+      "label": "二次贝塞尔移动",
+      "label_en": "Bezier Move 2",
+      "category": "motion",
+      "desc": "二次贝塞尔曲线移动",
+      "desc_en": "Quadratic bezier move",
+      "preset": [
+        0,
+        0,
+        50,
+        50,
+        100,
+        0
+      ],
+      "params": [
+        {
+          "id": "p1",
+          "label": "起点",
+          "label_en": "Start",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "p2",
+          "label": "控制点",
+          "label_en": "Control",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "p3",
+          "label": "终点",
+          "label_en": "End",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "t1",
+          "label": "开始时间",
+          "label_en": "Start Time",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "t2",
+          "label": "结束时间",
+          "label_en": "End Time",
+          "type": "int",
+          "optional": true,
+          "default": 1000,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "moves4",
+      "label": "三次贝塞尔移动",
+      "label_en": "Bezier Move 3",
+      "category": "motion",
+      "desc": "三次贝塞尔曲线移动",
+      "desc_en": "Cubic bezier move",
+      "preset": [
+        0,
+        0,
+        30,
+        60,
+        70,
+        60,
+        100,
+        0
+      ],
+      "params": [
+        {
+          "id": "p1",
+          "label": "起点",
+          "label_en": "Start",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "p2",
+          "label": "控制点 1",
+          "label_en": "Control 1",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "p3",
+          "label": "控制点 2",
+          "label_en": "Control 2",
+          "type": "point",
+          "required": true,
+          "step": 1,
+)json"
+    R"json(          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "p4",
+          "label": "终点",
+          "label_en": "End",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "t1",
+          "label": "开始时间",
+          "label_en": "Start Time",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "t2",
+          "label": "结束时间",
+          "label_en": "End Time",
+          "type": "int",
+          "optional": true,
+          "default": 1000,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "movevc",
+      "label": "移动矢量裁剪",
+      "label_en": "Moving Vector Clip",
+      "category": "motion",
+      "desc": "移动矢量裁剪",
+      "desc_en": "Moving vector clip",
+      "preset": [
+        0,
+        0
+      ],
+      "params": [
+        {
+          "id": "p1",
+          "label": "起点",
+          "label_en": "From",
+          "type": "point",
+          "required": true,
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "p2",
+          "label": "终点",
+          "label_en": "To",
+          "type": "point",
+          "optional": true,
+          "default": [
+            100,
+            100
+          ],
+          "step": 1,
+          "unit": "px",
+          "decimals": 1
+        },
+        {
+          "id": "t1",
+          "label": "开始时间",
+          "label_en": "Start Time",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "t2",
+          "label": "结束时间",
+          "label_en": "End Time",
+          "type": "int",
+          "optional": true,
+          "default": 1000,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "kk",
+      "label": "打字机",
+      "label_en": "Typewriter",
+      "category": "transition",
+      "desc": "逐字显现（延迟表 v1 原文编辑）",
+      "desc_en": "Typewriter per-char reveal",
+      "preset": [],
+      "params": [
+        {
+          "id": "charcount",
+          "label": "字数",
+          "label_en": "Characters",
+          "type": "int",
+          "required": true,
+          "min": 1,
+          "max": 999,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "delays",
+          "label": "延迟表",
+          "label_en": "Delays",
+          "type": "string",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "id": "fill",
+      "label": "方向填充",
+      "label_en": "Wipe Fill",
+      "category": "transition",
+      "desc": "扫色/显现填充",
+      "desc_en": "Directional wipe fill",
+      "preset": [
+        0
+      ],
+      "params": [
+        {
+          "id": "prog",
+          "label": "进度",
+          "label_en": "Progress",
+          "type": "percent",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        },
+        {
+          "id": "dir",
+          "label": "方向",
+          "label_en": "Direction",
+          "type": "enum",
+          "optional": true,
+          "default": 0,
+          "options": [
+            {
+              "value": 0,
+)json"
+    R"json(              "label": "从左到右",
+              "label_en": "Left to right"
+            },
+            {
+              "value": 1,
+              "label": "从右到左",
+              "label_en": "Right to left"
+            },
+            {
+              "value": 2,
+              "label": "从上到下",
+              "label_en": "Top to bottom"
+            },
+            {
+              "value": 3,
+              "label": "从下到上",
+              "label_en": "Bottom to top"
+            }
+          ]
+        },
+        {
+          "id": "mode",
+          "label": "模式",
+          "label_en": "Mode",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 2,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "speed",
+          "label": "速度",
+          "label_en": "Speed",
+          "type": "float",
+          "optional": true,
+          "default": 1,
+          "min": 0,
+          "max": 20,
+          "step": 0.1,
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "feather",
+          "label": "羽化",
+          "label_en": "Feather",
+          "type": "float",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "cfade",
+      "label": "逐字淡入淡出",
+      "label_en": "Char Fade",
+      "category": "transition",
+      "desc": "逐字淡入/淡出",
+      "desc_en": "Per-character fade in/out",
+      "preset": [
+        300
+      ],
+      "params": [
+        {
+          "id": "dur",
+          "label": "时长",
+          "label_en": "Duration",
+          "type": "int",
+          "optional": true,
+          "default": 300,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "stagger",
+          "label": "字间延迟",
+          "label_en": "Stagger",
+          "type": "int",
+          "optional": true,
+          "default": 50,
+          "min": 0,
+          "max": 10000,
+          "step": 10,
+          "unit": "ms",
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "mode",
+          "label": "模式",
+          "label_en": "Mode",
+          "type": "enum",
+          "optional": true,
+          "default": 0,
+          "options": [
+            {
+              "value": 0,
+              "label": "淡入",
+              "label_en": "Fade in"
+            },
+            {
+              "value": 1,
+              "label": "淡出",
+              "label_en": "Fade out"
+            }
+          ]
+        },
+        {
+          "id": "dir",
+          "label": "方向",
+          "label_en": "Direction",
+          "type": "enum",
+          "optional": true,
+          "default": 0,
+          "options": [
+            {
+              "value": 0,
+              "label": "从左到右",
+              "label_en": "Left to right"
+            },
+            {
+              "value": 1,
+              "label": "从右到左",
+              "label_en": "Right to left"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "path",
+      "label": "路径文字",
+      "label_en": "Text on Path",
+      "category": "utility",
+      "desc": "沿 ASS 矢量绘图路径排布",
+      "desc_en": "Text along ASS drawing path",
+      "preset": [],
+      "params": [
+        {
+          "id": "drawing",
+          "label": "绘图命令",
+          "label_en": "Drawing commands",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "matte",
+      "label": "轨道遮罩",
+      "label_en": "Track Matte",
+      "category": "utility",
+      "desc": "作为 layer+offset 层的剪影",
+)json"
+    R"json(      "desc_en": "Track matte for layer+offset",
+      "preset": [
+        0
+      ],
+      "params": [
+        {
+          "id": "offset",
+          "label": "层偏移",
+          "label_en": "Layer Offset",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": -99,
+          "max": 99,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
+    },
+    {
+      "id": "imatte",
+      "label": "反向遮罩",
+      "label_en": "Inverse Matte",
+      "category": "utility",
+      "desc": "遮罩外部可见",
+      "desc_en": "Inverse track matte",
+      "preset": [
+        0
+      ],
+      "params": [
+        {
+          "id": "offset",
+          "label": "层偏移",
+          "label_en": "Layer Offset",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": -99,
+          "max": 99,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        }
+      ]
     }
   ]
 })json";
