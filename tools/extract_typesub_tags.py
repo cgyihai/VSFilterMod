@@ -31,9 +31,13 @@ def extract_payload(cpp_path):
     matches = list(re.finditer(rb'R"json\((.*?)\)json"', text, re.DOTALL))
     if not matches:
         raise RuntimeError("%s: no R\"json(...)json\" literal found" % cpp_path)
-    if len(matches) > 1:
-        raise RuntimeError("%s: multiple R\"json(...)json\" literals found" % cpp_path)
-    payload = matches[0].group(1)
+    # MSVC C2026：单字面量超 ~16K 无法编译，payload 分块成相邻拼接的
+    # 多个 raw string（C++ 翻译阶段 6 自动拼接，字节与原单块一致）。
+    # 这里要求它们两两之间只隔空白——出现别的东西说明有第二份独立文档，报错。
+    for prev, nxt in zip(matches, matches[1:]):
+        if text[prev.end():nxt.start()].strip():
+            raise RuntimeError("%s: multiple separate R\"json(...)json\" literals found" % cpp_path)
+    payload = b"".join(m.group(1) for m in matches)
 
     # C++ translation phase 1 maps every line terminator inside the raw
     # string to a single newline, so the bytes the compiler embeds are the

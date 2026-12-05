@@ -525,7 +525,8 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "name": "fur",
       "signature": "\\fur([amount[,speed]])",
       "help": "毛边噪声位移，幅度像素/噪声步进每秒，0关闭"
-    },
+)json"
+    R"json(    },
     {
       "name": "kk",
       "signature": "\\kk(charcount[,d1[,d2...]])",
@@ -653,7 +654,8 @@ CSRIAPI const char *csri_typesub_tags_json(void)
     },
     {
       "name": "matte",
-      "signature": "\\matte[offset]",
+)json"
+    R"json(      "signature": "\\matte[offset]",
       "help": "轨道遮罩；事件隐藏并作为 layer+offset 层的剪影遮罩，默认 +1"
     },
     {
@@ -753,7 +755,8 @@ CSRIAPI const char *csri_typesub_tags_json(void)
     },
     {
       "name": "moves4",
-      "signature": "\\moves4(x1,y1,x2,y2,x3,y3,x4,y4[,t1,t2])",
+)json"
+    R"json(      "signature": "\\moves4(x1,y1,x2,y2,x3,y3,x4,y4[,t1,t2])",
       "help": "三次贝塞尔曲线移动"
     },
     {
@@ -936,7 +939,8 @@ CSRIAPI const char *csri_typesub_tags_json(void)
           "label": "扫描线强度",
           "label_en": "Scanline",
           "type": "percent",
-          "optional": true,
+)json"
+    R"json(          "optional": true,
           "default": 0,
           "min": 0,
           "max": 100,
@@ -1102,7 +1106,8 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "label_en": "Particles",
       "category": "particles",
       "desc": "文字散落为粒子，amount 为 0 时聚拢成形",
-      "desc_en": "Scatter text into particles; amount 0 means fully formed",
+)json"
+    R"json(      "desc_en": "Scatter text into particles; amount 0 means fully formed",
       "preset": [
         60,
         0,
@@ -1270,7 +1275,8 @@ CSRIAPI const char *csri_typesub_tags_json(void)
           "label_en": "Top Left",
           "type": "point",
           "required": true,
-          "default": 0,
+)json"
+    R"json(          "default": 0,
           "decimals": 1
         },
         {
