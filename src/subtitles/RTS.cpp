@@ -6923,14 +6923,14 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
         }
         else if(cmd == L"fscx")
         {
-            double n = CalcAnimation(vsfm::WcsToL(p, NULL, 10), style.fontScaleX, fAnimate);
+            double n = CalcAnimation(vsfm::WcsToD(p, NULL), style.fontScaleX, fAnimate);
             style.fontScaleX = !p.IsEmpty()
                                ? ((n < 0) ? 0 : n)
                                    : org.fontScaleX;
         }
         else if(cmd == L"fscy")
         {
-            double n = CalcAnimation(vsfm::WcsToL(p, NULL, 10), style.fontScaleY, fAnimate);
+            double n = CalcAnimation(vsfm::WcsToD(p, NULL), style.fontScaleY, fAnimate);
             style.fontScaleY = !p.IsEmpty()
                                ? ((n < 0) ? 0 : n)
                                    : org.fontScaleY;
@@ -6972,12 +6972,12 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             {
                 if(p[0] == '-' || p[0] == '+')
                 {
-                    double n = CalcAnimation(style.fontSize + style.fontSize * vsfm::WcsToL(p, NULL, 10) / 10, style.fontSize, fAnimate);
+                    double n = CalcAnimation(style.fontSize + style.fontSize * vsfm::WcsToD(p, NULL) / 10, style.fontSize, fAnimate);
                     style.fontSize = (n > 0) ? n : org.fontSize;
                 }
                 else
                 {
-                    double n = CalcAnimation(vsfm::WcsToL(p, NULL, 10), style.fontSize, fAnimate);
+                    double n = CalcAnimation(vsfm::WcsToD(p, NULL), style.fontSize, fAnimate);
                     style.fontSize = (n > 0) ? n : org.fontSize;
                 }
             }

@@ -694,6 +694,13 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 - tests/linefx.py 用矢量矩形精确验证方向/数量/粗细/间距，用 O 中心区域验证字洞嵌套；特效标签必须放在 `\p1` 之前才对绘图生效。
 
 
+## v1.50.0 / Windows v2.51.0.0: 缩放/字号小数解析（已完成）
+
+- \fscx/\fscy/\fs 原先用 wcstol/WcsToL 整数解析（RTS.cpp ParseSSATag），\fscx103.47 被截成 103；追踪序列帧缩放一卡一卡的根因，用户靠 \fscx1000 + 小 fs 绕过。已改 wcstod/WcsToD，\t 动画照常插值。
+- 一致性基线 tests/consistency/expected.txt 的 'Fractional values' 行（\fs40.5\fscx99.5）原按截断值录制，已按小数重录；改动解析精度时必须同步。
+- 回归测试 tests/fscfrac.py。
+- 未做（设计已评估）：\fs 动画仍受 GDI lfHeight 整数量化(1/8px)+hinting 影响；方案=动画事件用固定高参考字号取轮廓，比例折进 fontScale（含 fontSpacing 反比补偿），仅对带 \t 字号动画的事件启用以保持静态字幕位精确。
+
 ## patch m058: 扁平像素块 pixel（v1.49.0 / Windows v2.50.0.0，已完成）
 
 - `\pixel(size[,shape[,gap[,cols[,rows[,threshold]]]]])`：事件捕获画布积分到点阵，

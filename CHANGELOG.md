@@ -2,6 +2,10 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.50.0
+
+- **fractional \fscx / \fscy / \fs** -- these tags were parsed as integers, so \fscx103.47 silently became 103 and tracking data scaled in whole-percent steps (the classic jerky zoom). They now accept decimals, \t-animated values included; the old \fscx1000 workaround is no longer needed
+
 ## v1.49.0
 
 - **`\pixel(size[,shape[,gap[,cols[,rows[,threshold]]]]])` flat pixel-block mosaic** — crisp square-by-default pixel/dot-matrix reconstruction with adjustable block size, round/square shape, spacing, horizontal/vertical counts, coverage threshold and `\t` animation; editor completion and effect-panel schema included
