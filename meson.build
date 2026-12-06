@@ -1,5 +1,5 @@
 project('vsfiltermod', 'c', 'cpp',
-    version : '1.48.0',
+    version : '1.49.0',
     license : 'GPL-2.0-or-later',
     meson_version : '>=0.59.0',
     default_options : [
@@ -447,6 +447,12 @@ if get_option('tests')
                  args : [files('tests/led.py'),
                          vsfmrender.full_path(),
                          meson.current_build_dir() / 'led-test'],
+                 depends : [vsfmrender],
+                 timeout : 120)
+            test('pixel', py,
+                 args : [files('tests/pixel.py'),
+                         vsfmrender.full_path(),
+                         meson.current_build_dir() / 'pixel-test'],
                  depends : [vsfmrender],
                  timeout : 120)
             test('linefx', py,

@@ -1530,6 +1530,248 @@ static void ModulateLedCanvas(std::vector<unsigned int>& canvas, int w, int h,
     }
 }
 
+
+/* patch m058. \pixel: flat pixel-block reconstruction. The captured event is
+ * integrated over a lattice and every sufficiently covered cell is redrawn as
+ * one flat square or round block. Unlike LED there is no halo, hot centre or
+ * brightness shaping: the effect is the crisp mosaic/dot-matrix look. In the
+ * automatic lattice the pitch is size+gap; fixed cols/rows instead distribute
+ * the lattice across the event ink box, and the drawn block is shrunk when
+ * necessary to preserve the requested clear gap. */
+static void PixelLatticeAxis(double origin, double span, double basePitch, int fixedCount,
+                             double& start, double& pitch, int& count)
+{
+    if(fixedCount > 0)
+    {
+        count = fixedCount;
+        pitch = span / count;
+        start = origin;
+        return;
+    }
+    pitch = basePitch >= 1.0 ? basePitch : 1.0;
+    count = (int)ceil(span / pitch);
+    if(count < 1) count = 1;
+    if(count > 256)
+    {
+        count = 256;
+        pitch = span / count;
+        start = origin;
+        return;
+    }
+    /* Centre the exact-pitch lattice on the ink box. The first and last cell
+     * centres stay inside the box while the lattice as a whole may overhang
+     * the continuous ink slightly; that overhang is part of the replacement. */
+    start = origin + (span - count * pitch) * 0.5;
+}
+
+static double PixelRectCoverage1D(double p0, double p1, double b0, double b1)
+{
+    const double lo = p0 > b0 ? p0 : b0;
+    const double hi = p1 < b1 ? p1 : b1;
+    const double cov = hi - lo;
+    if(cov < 0) return 0;
+    if(cov > 1) return 1;
+    return cov;
+}
+
+static void ModulatePixelCanvas(std::vector<unsigned int>& canvas, int w, int h,
+                                const CRect& bbox, double size, int shape,
+                                double gap, double colsD, double rowsD,
+                                double threshold)
+{
+    if(bbox.IsRectEmpty() || size <= 0) return;
+    if(size < 0.5) size = 0.5;
+    if(size > 128) size = 128;
+    if(gap < 0) gap = 0;
+    if(gap > 128) gap = 128;
+    if(threshold < 0) threshold = 0;
+    if(threshold > 100) threshold = 100;
+
+    const double bw = (double)(bbox.right - bbox.left);
+    const double bh = (double)(bbox.bottom - bbox.top);
+    if(bw <= 0 || bh <= 0) return;
+
+    const int fixedCols = LedGridCount(colsD);
+    const int fixedRows = LedGridCount(rowsD);
+    const double basePitch = size + gap;
+    double startX = 0, startY = 0, pitchX = 0, pitchY = 0;
+    int cols = 0, rows = 0;
+    PixelLatticeAxis((double)bbox.left, bw, basePitch, fixedCols, startX, pitchX, cols);
+    PixelLatticeAxis((double)bbox.top, bh, basePitch, fixedRows, startY, pitchY, rows);
+    if(cols <= 0 || rows <= 0 || pitchX <= 0 || pitchY <= 0) return;
+
+    double drawW = size, drawH = size;
+    const double availW = pitchX - gap;
+    const double availH = pitchY - gap;
+    if(drawW > availW) drawW = availW;
+    if(drawH > availH) drawH = availH;
+    if(drawW < 0) drawW = 0;
+    if(drawH < 0) drawH = 0;
+    const double rx = drawW * 0.5;
+    const double ry = drawH * 0.5;
+
+    struct PixelSample
+    {
+        PixelSample() : sumA(0), sumB(0), sumG(0), sumR(0), maxA(0) {}
+        double sumA, sumB, sumG, sumR;
+        unsigned int maxA;
+    };
+    struct PixelCell
+    {
+        PixelCell() : opacity(0), b(0), g(0), r(0) {}
+        unsigned int opacity;
+        double b, g, r;
+    };
+    const size_t cellCount = (size_t)cols * rows;
+    std::vector<PixelSample> sums(cellCount);
+
+    const int sx0 = (std::max)(0, (int)bbox.left);
+    const int sx1 = (std::min)((int)w, (int)bbox.right);
+    const int sy0 = (std::max)(0, (int)bbox.top);
+    const int sy1 = (std::min)((int)h, (int)bbox.bottom);
+    for(int y = sy0; y < sy1; y++)
+    {
+        int cj = (int)floor((y + 0.5 - startY) / pitchY);
+        if(cj < 0) cj = 0;
+        if(cj >= rows) cj = rows - 1;
+        for(int x = sx0; x < sx1; x++)
+        {
+            const unsigned int spx = canvas[(size_t)y * w + x];
+            const unsigned int op = 0xff - (spx >> 24);
+            if(!op) continue;
+            int ci = (int)floor((x + 0.5 - startX) / pitchX);
+            if(ci < 0) ci = 0;
+            if(ci >= cols) ci = cols - 1;
+            PixelSample& cell = sums[(size_t)cj * cols + ci];
+            cell.sumA += op;
+            cell.sumB += spx & 0xff;
+            cell.sumG += (spx >> 8) & 0xff;
+            cell.sumR += (spx >> 16) & 0xff;
+            if(op > cell.maxA) cell.maxA = op;
+        }
+    }
+
+    std::vector<PixelCell> cells(cellCount);
+    std::vector<int> active;
+    const double cellArea = pitchX * pitchY;
+    for(size_t i = 0; i < cellCount; i++)
+    {
+        const PixelSample& s = sums[i];
+        if(s.sumA <= 0 || !s.maxA) continue;
+        double cov = s.sumA / (cellArea * 255.0);
+        if(cov > 1) cov = 1;
+        if(cov * 100.0 + 1.0e-9 < threshold) continue;
+        PixelCell out;
+        out.opacity = s.maxA;
+        out.b = s.sumB * 255.0 / s.sumA;
+        out.g = s.sumG * 255.0 / s.sumA;
+        out.r = s.sumR * 255.0 / s.sumA;
+        if(out.b > 255) out.b = 255;
+        if(out.g > 255) out.g = 255;
+        if(out.r > 255) out.r = 255;
+        cells[i] = out;
+        active.push_back((int)i);
+    }
+
+    /* Clear the union of the continuous source box and the lattice drawing
+     * extent. Even cells that stay below threshold must lose their source ink:
+     * this is a replacement reconstruction, not an overlay. */
+    const double firstX = startX + pitchX * 0.5;
+    const double lastX = startX + (cols - 0.5) * pitchX;
+    const double firstY = startY + pitchY * 0.5;
+    const double lastY = startY + (rows - 0.5) * pitchY;
+    double clearL = (double)bbox.left;
+    double clearT = (double)bbox.top;
+    double clearR = (double)bbox.right;
+    double clearB = (double)bbox.bottom;
+    const double drawL = firstX - rx - 1.0;
+    const double drawT = firstY - ry - 1.0;
+    const double drawR = lastX + rx + 1.0;
+    const double drawB = lastY + ry + 1.0;
+    if(drawL < clearL) clearL = drawL;
+    if(drawT < clearT) clearT = drawT;
+    if(drawR > clearR) clearR = drawR;
+    if(drawB > clearB) clearB = drawB;
+    const int x0 = (std::max)(0, (int)floor(clearL));
+    const int x1 = (std::min)((int)w, (int)ceil(clearR));
+    const int y0 = (std::max)(0, (int)floor(clearT));
+    const int y1 = (std::min)((int)h, (int)ceil(clearB));
+    if(x1 <= x0 || y1 <= y0) return;
+    for(int y = y0; y < y1; y++)
+        for(int x = x0; x < x1; x++)
+            canvas[(size_t)y * w + x] = 0xff000000;
+
+    const auto emitPixel = [&](int x, int y, double opacity, double ub, double ug, double ur)
+    {
+        if(opacity <= 0) return;
+        if(opacity > 255) opacity = 255;
+        const unsigned int op = (unsigned int)(opacity + 0.5);
+        if(!op) return;
+        if(ub < 0) ub = 0; if(ub > 255) ub = 255;
+        if(ug < 0) ug = 0; if(ug > 255) ug = 255;
+        if(ur < 0) ur = 0; if(ur > 255) ur = 255;
+        const unsigned int pb = (unsigned int)(ub * op / 255.0 + 0.5);
+        const unsigned int pg = (unsigned int)(ug * op / 255.0 + 0.5);
+        const unsigned int pr = (unsigned int)(ur * op / 255.0 + 0.5);
+        const unsigned int spx = (pb > 255 ? 255 : pb)
+                               | ((pg > 255 ? 255 : pg) << 8)
+                               | ((pr > 255 ? 255 : pr) << 16)
+                               | ((0xff - op) << 24);
+        OverPixel(&canvas[(size_t)y * w], x, spx);
+    };
+
+    const bool square = (shape == 1);
+    for(size_t ai = 0; ai < active.size(); ai++)
+    {
+        const int idx = active[ai];
+        const int ci = idx % cols;
+        const int cj = idx / cols;
+        const PixelCell& cell = cells[(size_t)idx];
+        const double cx = startX + (ci + 0.5) * pitchX;
+        const double cy = startY + (cj + 0.5) * pitchY;
+        const int bx0 = (std::max)(x0, (int)floor(cx - rx - 0.5));
+        const int bx1 = (std::min)(x1, (int)ceil(cx + rx + 0.5));
+        const int by0 = (std::max)(y0, (int)floor(cy - ry - 0.5));
+        const int by1 = (std::min)(y1, (int)ceil(cy + ry + 0.5));
+        for(int y = by0; y < by1; y++)
+        {
+            for(int x = bx0; x < bx1; x++)
+            {
+                double covf = 0;
+                if(square)
+                {
+                    /* Exact rectangle area coverage: hard pixel edges, with only
+                     * fractional edge pixels partially covered. */
+                    const double cx0 = cx - rx, cx1 = cx + rx;
+                    const double cy0 = cy - ry, cy1 = cy + ry;
+                    covf = PixelRectCoverage1D((double)x, (double)x + 1, cx0, cx1)
+                         * PixelRectCoverage1D((double)y, (double)y + 1, cy0, cy1);
+                }
+                else if(rx > 0 && ry > 0)
+                {
+                    /* 4x4 supersampled ellipse. This uses only multiplication,
+                     * division and comparison, so it is platform-bit stable. */
+                    int inside = 0;
+                    for(int sy = 0; sy < 4; sy++)
+                    {
+                        const double dy = y + (sy + 0.5) / 4.0 - cy;
+                        const double ny = dy / ry;
+                        for(int sx = 0; sx < 4; sx++)
+                        {
+                            const double dx = x + (sx + 0.5) / 4.0 - cx;
+                            const double nx = dx / rx;
+                            if(nx * nx + ny * ny <= 1.0) inside++;
+                        }
+                    }
+                    covf = inside / 16.0;
+                }
+                if(covf <= 0) continue;
+                emitPixel(x, y, cell.opacity * covf, cell.b, cell.g, cell.r);
+            }
+        }
+    }
+}
+
 /* patch m048. \tex: procedural texture inside the ink. type 0 rock (two-octave
  * value noise mottling), 1 bark (elongated streaks along angle), 2 seal
  * (blotchy ink density with dropout holes). density 0-100 scales modulation
@@ -4518,6 +4760,12 @@ CSubtitle::CSubtitle()
     m_ledShape = 0;
     m_ledGlow = -1;
     m_ledEdge = 0;
+    m_pixelSize = 0;
+    m_pixelShape = 1;
+    m_pixelGap = 1;
+    m_pixelCols = 0;
+    m_pixelRows = 0;
+    m_pixelThreshold = 20;
     m_contourWidth = 0;
     m_contourGap = 2;
     m_contourCount = 4;
@@ -5850,6 +6098,20 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             params.Add(cmd.Mid(9)), cmd = cmd.Left(9);
         else if(!cmd.Find(L"particles"))
             ;
+#ifdef _VSMOD // patch m058. pixel blocks: must precede the p prefix branch
+        else if(!cmd.Find(L"pixel"))
+        {
+            if(cmd.GetLength() > 5)
+            {
+                const WCHAR suffixStart = cmd[5];
+                if((suffixStart >= '0' && suffixStart <= '9') || suffixStart == '-' || suffixStart == '+' || suffixStart == '.')
+                {
+                    params.Add(cmd.Mid(5));
+                    cmd = cmd.Left(5);
+                }
+            }
+        }
+#endif
         else if(!cmd.Find(L"p"))
             params.Add(cmd.Mid(1)), cmd = cmd.Left(1);
         else if(!cmd.Find(L"q"))
@@ -7462,6 +7724,65 @@ bool CRenderedTextSubtitle::ParseSSATag(CSubtitle* sub, CStringW str, STSStyle& 
             }
 #endif
         }
+        else if(cmd == L"pixel")
+        {
+#ifdef _VSMOD // patch m058. pixel-block reconstruction
+            /* \pixel(size[,shape[,gap[,cols[,rows[,threshold]]]]]): replace the
+             * event with flat mosaic blocks. size is block edge/diameter px
+             * (0 disables); shape 0 round / 1 square (default square); gap is
+             * minimum clear spacing px; cols/rows are lattice counts across the
+             * event ink box (0 = automatic from size+gap); threshold is the
+             * minimum cell ink coverage percent that lights a block. Bare
+             * \pixel is 4,1,1,0,0,20. Numeric parameters are \t-animatable. */
+            if(params.GetCount() == 0)
+            {
+                style.mod_pixelSize = 4;
+                style.mod_pixelShape = 1;
+                style.mod_pixelGap = 1;
+                style.mod_pixelCols = 0;
+                style.mod_pixelRows = 0;
+                style.mod_pixelThreshold = 20;
+            }
+            else
+            {
+                double ns = vsfm::WcsToD(params[0], NULL);
+                const double nh = params.GetCount() > 1 ? vsfm::WcsToD(params[1], NULL) : 1.0;
+                double ng = params.GetCount() > 2 ? vsfm::WcsToD(params[2], NULL) : 1.0;
+                double nc = params.GetCount() > 3 ? vsfm::WcsToD(params[3], NULL) : 0.0;
+                double nr = params.GetCount() > 4 ? vsfm::WcsToD(params[4], NULL) : 0.0;
+                double nt = params.GetCount() > 5 ? vsfm::WcsToD(params[5], NULL) : 20.0;
+                if(ns < 0) ns = 0;
+                if(ns > 128) ns = 128;
+                if(ng < 0) ng = 0;
+                if(ng > 128) ng = 128;
+                if(nc < 0) nc = 0;
+                if(nc > 256) nc = 256;
+                if(nr < 0) nr = 0;
+                if(nr > 256) nr = 256;
+                if(nt < 0) nt = 0;
+                if(nt > 100) nt = 100;
+                style.mod_pixelSize = CalcAnimation(ns, style.mod_pixelSize, fAnimate);
+                style.mod_pixelShape = nh;
+                style.mod_pixelGap = CalcAnimation(ng, style.mod_pixelGap, fAnimate);
+                style.mod_pixelCols = CalcAnimation(nc, style.mod_pixelCols, fAnimate);
+                style.mod_pixelRows = CalcAnimation(nr, style.mod_pixelRows, fAnimate);
+                style.mod_pixelThreshold = CalcAnimation(nt, style.mod_pixelThreshold, fAnimate);
+                if(style.mod_pixelShape < 0) style.mod_pixelShape = 0;
+                if(style.mod_pixelShape > 1) style.mod_pixelShape = 1;
+            }
+            if(sub)
+            {
+                sub->m_pixelSize = style.mod_pixelSize;
+                sub->m_pixelShape = style.mod_pixelShape;
+                sub->m_pixelGap = style.mod_pixelGap;
+                sub->m_pixelCols = style.mod_pixelCols;
+                sub->m_pixelRows = style.mod_pixelRows;
+                sub->m_pixelThreshold = style.mod_pixelThreshold;
+                if(fAnimate)
+                    sub->m_fAnimated = true;
+            }
+#endif
+        }
         else if(cmd == L"fill")
         {
 #ifdef _VSMOD // patch m046. directional fill
@@ -8896,7 +9217,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     break; /* highest matte layer below wins */
                 }
             }
-            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0) || (s->m_ledCols > 0 && s->m_ledRows > 0) || (s->m_contourWidth > 0) || (s->m_stripeWidth > 0))
+            if(consumeMatte || s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0) || (s->m_ledCols > 0 && s->m_ledRows > 0) || (s->m_pixelSize > 0) || (s->m_contourWidth > 0) || (s->m_stripeWidth > 0))
             {
                 evtPixels.assign((size_t)spd.w * spd.h, 0xff000000);
                 usedEventScratch = true;
@@ -9800,7 +10121,7 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
             if(clipped.bottom > spd.h) clipped.bottom = spd.h;
             bbox2 |= clipped;
         }
-        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0) || (s->m_ledCols > 0 && s->m_ledRows > 0) || (s->m_contourWidth > 0) || (s->m_stripeWidth > 0)) && !evtPixels.empty())
+        else if((s->m_echoCount > 0 || s->m_reflectStrength > 0 || s->m_glitchIntensity > 0 || s->m_rippleAmp > 0 || s->m_furAmount > 0 || s->m_tearAmount != 0 || s->m_dissolveAmount != 0 || s->m_assembleAmount != 0 || s->m_meshAmount != 0 || s->m_particlesAmount != 0 || (s->m_fillMode != 0 || s->m_fillProg > 0 || s->m_fillSpeed != 0) || (s->m_halftoneSize > 0) || (s->m_inkbleedAmount > 0 || s->m_inkbleedSpeed != 0 || s->m_smokeAmount > 0) || (s->m_ledCols > 0 && s->m_ledRows > 0) || (s->m_pixelSize > 0) || (s->m_contourWidth > 0) || (s->m_stripeWidth > 0)) && !evtPixels.empty())
         {
             /* far-to-near copies, then the main copy at full alpha. Powers by
              * repeated multiplication: exact and platform-independent. */
@@ -9888,6 +10209,26 @@ HRESULT CRenderedTextSubtitle::Render(SubPicDesc& spd, REFERENCE_TIME rt, double
                     if(localBBox.right > spd.w) localBBox.right = spd.w;
                     if(localBBox.bottom > spd.h) localBBox.bottom = spd.h;
                 }
+            }
+            if(s->m_pixelSize > 0)
+            {
+                /* patch m058. pixel blocks replace the captured event with a
+                 * flat mosaic. The lattice is sampled against the original
+                 * captured box; only then is the composite box inflated for
+                 * blocks centered near its edge. */
+                ModulatePixelCanvas(evtPixels, spd.w, spd.h, localBBox,
+                                    s->m_pixelSize, (int)(s->m_pixelShape + 0.5),
+                                    s->m_pixelGap, s->m_pixelCols, s->m_pixelRows,
+                                    s->m_pixelThreshold);
+                const int ppad = (int)ceil(s->m_pixelSize * 0.5 + 2.0);
+                localBBox.left -= ppad;
+                localBBox.top -= ppad;
+                localBBox.right += ppad;
+                localBBox.bottom += ppad;
+                if(localBBox.left < 0) localBBox.left = 0;
+                if(localBBox.top < 0) localBBox.top = 0;
+                if(localBBox.right > spd.w) localBBox.right = spd.w;
+                if(localBBox.bottom > spd.h) localBBox.bottom = spd.h;
             }
             /* patch m051 bbox inflation: bleed/smoke push ink beyond the
              * original ink box — the composite rect must cover the spread

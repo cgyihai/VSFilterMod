@@ -366,6 +366,16 @@ public:
     double      mod_ledShape;
     double      mod_ledGlow;
     double      mod_ledEdge;
+    // patch m058. pixel-block reconstruction: size is the block edge/diameter
+    // in output pixels (0 disables); shape follows led (0 round / 1 square);
+    // gap is the minimum clear spacing; cols/rows 0 mean an automatic lattice;
+    // threshold is the minimum cell coverage percent that lights a block.
+    double      mod_pixelSize;
+    double      mod_pixelShape;
+    double      mod_pixelGap;
+    double      mod_pixelCols;
+    double      mod_pixelRows;
+    double      mod_pixelThreshold;
     double      mod_contourWidth;
     double      mod_contourGap;
     double      mod_contourCount;

@@ -2,6 +2,10 @@
 
 **English** | [简体中文](CHANGELOG.zh-CN.md) | [日本語](CHANGELOG.ja.md) | [한국어](CHANGELOG.ko.md)
 
+## v1.49.0
+
+- **`\pixel(size[,shape[,gap[,cols[,rows[,threshold]]]]])` flat pixel-block mosaic** — crisp square-by-default pixel/dot-matrix reconstruction with adjustable block size, round/square shape, spacing, horizontal/vertical counts, coverage threshold and `\t` animation; editor completion and effect-panel schema included
+
 ## v1.47.0
 
 - **`\pin` multi-line blocks warp as one unit** -- the layout box now spans every visual line of a `\N`-broken block instead of each line pinning its own box into the quad; single-line behaviour unchanged

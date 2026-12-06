@@ -693,6 +693,22 @@ edit/write 工具直写，或 python 里用 chr(92) 拼接。写完用控制字�
 - 解析前缀：`contour` 必须置于裸 `c` 颜色分支前，`stripe` 必须置于裸 `s` 删除线分支前；两者都支持数字简写。
 - tests/linefx.py 用矢量矩形精确验证方向/数量/粗细/间距，用 O 中心区域验证字洞嵌套；特效标签必须放在 `\p1` 之前才对绘图生效。
 
+
+## patch m058: 扁平像素块 pixel（v1.49.0 / Windows v2.50.0.0，已完成）
+
+- `\pixel(size[,shape[,gap[,cols[,rows[,threshold]]]]])`：事件捕获画布积分到点阵，
+  覆盖率达标格子重建为扁平方块/圆块；shape 沿用 LED 数值（0圆/1方）但默认 1 方形，
+  无光晕/热核/亮度塑形，和 LED 是不同视觉。`\pixel0` 位精确关闭。
+- 自动数量时节距=size+gap 且点阵居中于事件墨迹盒；固定 cols/rows 时节距由墨迹盒均布，
+  绘制尺寸被 `pitch-gap` 钳制以保住净间距——文档必须说明这个交互，避免用户以为 gap 被忽略。
+- 采样数学沿用 LED 的预乘色均值（sum(channel)*255/sum opacity）；覆盖率阈值默认20%。
+  输出 alpha 用格内最大源不透明度而非覆盖率——这是有意的二值化像素风，不要“修正”为
+  连续抗锯齿亮度，否则截图式均匀方块会退化。
+- 方形用解析矩形面积覆盖、圆形用 4x4 超采样椭圆；只吃 double 乘除/比较，无三角函数，
+  跨平台位稳定。清除区域必须包含原连续墨迹盒，否则阈值不达标格子会残留原字形。
+- 解析器 p 前缀冲突：紧凑 `\pixel4` 提取块必须置于裸 `\p` 分支前；Windows 树用 wcstod，
+  cross 树用 vsfm::WcsToD。TypeSub schema enum 值 0圆/1方，preset 方形默认。
+
 ## patch m057: LED/contour/stripe refinement（v1.46.0 / Windows v2.47.0.0）
 
 - `\led` 第六参数 edge：0 硬边（核心覆盖二值），正值为边缘过渡宽度px；硬边是用户明确要求，柔化由 edge 或外层 `\blur` 负责。

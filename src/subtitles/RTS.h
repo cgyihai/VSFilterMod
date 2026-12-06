@@ -261,6 +261,7 @@ public:
     COLORREF m_fillColor;
     double m_halftoneSize, m_halftoneAngle, m_halftoneShape, m_halftoneDensity, m_halftoneSeed;
     double m_ledCols, m_ledRows, m_ledSize, m_ledShape, m_ledGlow, m_ledEdge;
+    double m_pixelSize, m_pixelShape, m_pixelGap, m_pixelCols, m_pixelRows, m_pixelThreshold;
     double m_contourWidth, m_contourGap, m_contourCount;
     COLORREF m_contourColor;
     BYTE m_contourAlpha;

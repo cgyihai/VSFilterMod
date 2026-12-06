@@ -704,6 +704,11 @@ CSRIAPI const char *csri_typesub_tags_json(void)
       "help": "LED 灯珠矩阵；cols/rows 为横向/竖向灯珠数量，size 灯珠直径 px（0/auto），shape 0 圆/1 方，glow 光晕半径（省略自动、0 关闭），edge 灯珠边缘柔化px（0硬边），\\led0 关闭"
     },
     {
+      "name": "pixel",
+      "signature": "\\pixel(size[,shape[,gap[,cols[,rows[,threshold]]]]])",
+      "help": "像素化点阵；size 像素块边长/直径 px，shape 0 圆/1 方（默认方），gap 间距 px，cols/rows 横/竖数量（0 自动），threshold 点亮覆盖率%，\\pixel0 关闭"
+    },
+    {
       "name": "contour",
       "signature": "\\contour(width[,gap[,count]])",
       "help": "循环轮廓线条；width线宽px，gap间距px，count数量（0不限），\\contour0关闭"
@@ -2998,6 +3003,111 @@ CSRIAPI const char *csri_typesub_tags_json(void)
           "type": "percent",
           "optional": true,
           "default": 50,
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "decimals": 0,
+          "widget": "slider"
+        }
+      ]
+    },
+    {
+      "id": "pixel",
+      "label": "像素块",
+      "label_en": "Pixel Blocks",
+      "category": "stylize",
+      "desc": "把文字重构为可调大小、形状、间距和数量的扁平像素块",
+      "desc_en": "Rebuilds text as flat pixel blocks with adjustable size, shape, spacing and count",
+      "preset": [
+        4,
+        1,
+        1,
+        0,
+        0,
+        20
+      ],
+      "params": [
+        {
+          "id": "size",
+          "label": "像素大小",
+          "label_en": "Pixel Size",
+          "type": "float",
+          "required": true,
+          "min": 1,
+          "max": 64,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "shape",
+          "label": "形状",
+          "label_en": "Shape",
+          "type": "enum",
+          "optional": true,
+          "default": 1,
+          "options": [
+            {
+              "value": 0,
+              "label": "圆形",
+              "label_en": "Round"
+            },
+            {
+              "value": 1,
+              "label": "方形",
+              "label_en": "Square"
+            }
+          ]
+        },
+        {
+          "id": "gap",
+          "label": "间距",
+          "label_en": "Gap",
+          "type": "float",
+          "optional": true,
+          "default": 1,
+          "min": 0,
+          "max": 64,
+          "step": 0.5,
+          "unit": "px",
+          "decimals": 1,
+          "widget": "slider"
+        },
+        {
+          "id": "cols",
+          "label": "横向数量",
+          "label_en": "Columns",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 256,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "rows",
+          "label": "竖向数量",
+          "label_en": "Rows",
+          "type": "int",
+          "optional": true,
+          "default": 0,
+          "min": 0,
+          "max": 256,
+          "step": 1,
+          "decimals": 0,
+          "widget": "spin"
+        },
+        {
+          "id": "threshold",
+          "label": "点亮阈值",
+          "label_en": "Threshold",
+          "type": "percent",
+          "optional": true,
+          "default": 20,
           "min": 0,
           "max": 100,
           "step": 1,

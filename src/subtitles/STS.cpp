@@ -3385,6 +3385,12 @@ void STSStyle::SetDefault()
     mod_ledShape = 0;
     mod_ledGlow = -1;
     mod_ledEdge = 0;
+    mod_pixelSize = 0;
+    mod_pixelShape = 1;
+    mod_pixelGap = 1;
+    mod_pixelCols = 0;
+    mod_pixelRows = 0;
+    mod_pixelThreshold = 20;
     mod_contourWidth = 0;
     mod_contourGap = 2;
     mod_contourCount = 4;
@@ -3541,6 +3547,12 @@ bool STSStyle::operator == (STSStyle& s)
            && mod_ledShape == s.mod_ledShape
            && mod_ledGlow == s.mod_ledGlow
            && mod_ledEdge == s.mod_ledEdge
+           && mod_pixelSize == s.mod_pixelSize
+           && mod_pixelShape == s.mod_pixelShape
+           && mod_pixelGap == s.mod_pixelGap
+           && mod_pixelCols == s.mod_pixelCols
+           && mod_pixelRows == s.mod_pixelRows
+           && mod_pixelThreshold == s.mod_pixelThreshold
            && mod_contourWidth == s.mod_contourWidth
            && mod_contourGap == s.mod_contourGap
            && mod_contourCount == s.mod_contourCount
@@ -3725,6 +3737,12 @@ void STSStyle::mod_CopyStyleFrom(const STSStyle& s)
     mod_ledShape = s.mod_ledShape;
     mod_ledGlow = s.mod_ledGlow;
     mod_ledEdge = s.mod_ledEdge;
+    mod_pixelSize = s.mod_pixelSize;
+    mod_pixelShape = s.mod_pixelShape;
+    mod_pixelGap = s.mod_pixelGap;
+    mod_pixelCols = s.mod_pixelCols;
+    mod_pixelRows = s.mod_pixelRows;
+    mod_pixelThreshold = s.mod_pixelThreshold;
     mod_contourWidth = s.mod_contourWidth;
     mod_contourGap = s.mod_contourGap;
     mod_contourCount = s.mod_contourCount;

@@ -190,6 +190,16 @@ Turns text into a traffic-light-style matrix of round or square lamp beads.
 halo can be tinted with `\glowc` or disabled with glow 0. This is a discrete
 bead reconstruction, distinct from `\crt` scanlines. `\led0` disables.
 
+
+### `\pixel(size[,shape[,gap[,cols[,rows[,threshold]]]]])` — flat pixel blocks
+
+Rebuilds text as a crisp mosaic of flat square or round blocks. `size` is the
+block edge/diameter in output pixels, `shape` is 0 round / 1 square (square by
+default), `gap` is the minimum clear spacing, `cols`/`rows` optionally fix the
+horizontal and vertical block counts (0 = automatic), and `threshold` controls
+how much ink coverage lights a block. Unlike `\led` there is no halo or hot
+centre; this is the clean dot-matrix/pixel-art look. `\pixel0` disables.
+
 ### Effect package (\glowc, \glowa, \iglow, \mblur, \bevel, \clipf)
 
 Optional companions to \glow plus four new effects; everything supports \t

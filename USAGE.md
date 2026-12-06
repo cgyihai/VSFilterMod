@@ -784,3 +784,33 @@ coverage and its hue follows the local ink. A compact halo is built in.
 {\led(24,16,4,0)\t(\led(24,16,8,0))}  ← animate bead size
 {\led0}LED                 ← disable (bit-exact normal text)
 ```
+
+### \pixel — Flat pixel-block mosaic 🆕
+
+Reconstructs the event as crisp flat blocks rather than continuous ink. The
+captured event is integrated over a lattice; each cell whose ink coverage reaches
+`threshold` lights one uniformly coloured block. There is no halo, hot centre or
+brightness shaping, so the result is the clean pixel-art/dot-matrix look rather
+than an LED lamp.
+
+| Parameter | Default | Description |
+|---|---|---|
+| size | 4 | block edge/diameter px; 0 disables (`\pixel0` shorthand) |
+| shape | 1 | 0 round, 1 square (square is the default) |
+| gap | 1 | minimum clear spacing px between blocks |
+| cols | 0 (auto) | horizontal block count across the event ink box |
+| rows | 0 (auto) | vertical block count across the event ink box |
+| threshold | 20 | minimum cell ink coverage percent that lights a block |
+
+With automatic counts the lattice pitch is exactly `size+gap`. With fixed
+`cols`/`rows` the lattice is distributed across the event ink box and the drawn
+block is shrunk when necessary to preserve the requested gap. Numeric parameters
+support `\t` animation.
+
+```
+{\pixel}PIXEL                         ← square 4px blocks, automatic lattice
+{\pixel(6,0,1)}PIXEL                  ← round blocks
+{\pixel(4,1,2,24,8)}PIXEL             ← fixed 24x8 block count
+{\pixel(3,1,1,0,0,5)\t(\pixel(7,1,1,0,0,5))}  ← animate block size
+{\pixel0}PIXEL                        ← disable (bit-exact normal text)
+```
